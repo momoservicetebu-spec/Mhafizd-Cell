@@ -1388,6 +1388,23 @@ function submitPromo() {
 // =========================================================
 // TAB PELANGGAN VIP & RESELLER KONTER HP
 // =========================================================
+function normalizeMemberItem(m) {
+  return {
+    id: m.member_id || m.id || '',
+    cardCode: m.card_code || m.cardCode || '',
+    nama: m.name || m.nama || '',
+    noHp: m.phone || m.noHp || '-',
+    level: (m.price_level || m.level || 'UMUM').toUpperCase(),
+    diskonPct: Number(m.member_discount_pct ?? m.diskonPct ?? 0),
+    poin: Number(m.points ?? m.poin ?? 0),
+    totalBelanja: Number(m.total_spent ?? m.totalBelanja ?? 0),
+    piutang: Number(m.current_debt ?? m.piutang ?? 0),
+    limitKredit: Number(m.credit_limit ?? m.limitKredit ?? 0),
+    kategori: m.category || m.kategori || 'Retail',
+    alamat: m.address || m.alamat || ''
+  };
+}
+
 function loadMembersTable() {
   const cachedM = getAdminCache('MEMBERS');
   if (cachedM && Array.isArray(cachedM)) {
@@ -1395,8 +1412,9 @@ function loadMembersTable() {
     filterMembersTable();
   }
 
-  callAdminApi('members/list', {}, list => {
-    MEMBERS_CACHE = list || [];
+  callAdminApi('members/list', {}, res => {
+    const rawList = Array.isArray(res) ? res : (res?.members || res?.data || []);
+    MEMBERS_CACHE = rawList.map(normalizeMemberItem);
     setAdminCache('MEMBERS', MEMBERS_CACHE);
     filterMembersTable();
   }, 'Memuat Data Pelanggan VIP & Reseller...', Boolean(cachedM));
@@ -1404,36 +1422,40 @@ function loadMembersTable() {
 
 function filterMembersTable() {
   const q = (document.getElementById('memberSearchInput')?.value || '').toLowerCase().trim();
-  const levelFilter = (document.getElementById('memberLevelFilter')?.value || '').trim();
+  const levelFilter = (document.getElementById('memberLevelFilter')?.value || '').trim().toUpperCase();
   const tbody = document.getElementById('membersTableBody');
   if (!tbody) return;
 
-  const filtered = MEMBERS_CACHE.filter(m => {
+  const normalizedList = MEMBERS_CACHE.map(normalizeMemberItem);
+  const filtered = normalizedList.filter(m => {
     const matchText = !q ||
-      String(m.id || '').toLowerCase().includes(q) ||
-      String(m.nama || '').toLowerCase().includes(q) ||
-      String(m.noHp || '').toLowerCase().includes(q);
-    const matchLevel = !levelFilter || (m.level || 'REGULAR') === levelFilter;
+      m.id.toLowerCase().includes(q) ||
+      m.cardCode.toLowerCase().includes(q) ||
+      m.nama.toLowerCase().includes(q) ||
+      m.noHp.toLowerCase().includes(q);
+    const matchLevel = !levelFilter || m.level === levelFilter;
     return matchText && matchLevel;
   });
 
   tbody.innerHTML = filtered.map(m => {
-    const piutang = Number(m.piutang || 0);
-    const limit = Number(m.limitKredit || 0);
+    const badgeClass = (m.level === 'RESELLER' || m.level === 'GROSIR' || m.level === 'WHOLESALE')
+      ? 'badge-warn'
+      : (m.level === 'VIP' || m.level === 'SILVER' ? 'badge-ok' : '');
+
     return `
       <tr>
         <td><strong>${m.id}</strong></td>
         <td>${m.nama}</td>
         <td>${m.noHp}</td>
-        <td><span class="badge ${m.level === 'WHOLESALE' ? 'badge-warn' : (m.level === 'VIP' ? 'badge-ok' : '')}">${m.level || 'REGULAR'}</span></td>
-        <td><strong>${Number(m.poin || 0).toLocaleString('id-ID')}</strong> Poin</td>
-        <td>Rp ${Number(m.totalBelanja || 0).toLocaleString('id-ID')}</td>
-        <td style="color:${piutang > 0 ? 'var(--red)' : 'var(--text-muted)'}; font-weight:700;">
-          Rp ${piutang.toLocaleString('id-ID')}${limit > 0 ? ` / ${limit.toLocaleString('id-ID')}` : ''}
+        <td><span class="badge ${badgeClass}">${m.level}</span></td>
+        <td><strong>${m.poin.toLocaleString('id-ID')}</strong> Poin</td>
+        <td>Rp ${m.totalBelanja.toLocaleString('id-ID')}</td>
+        <td style="color:${m.piutang > 0 ? 'var(--red)' : 'var(--text-muted)'}; font-weight:700;">
+          Rp ${m.piutang.toLocaleString('id-ID')}${m.limitKredit > 0 ? ` / ${m.limitKredit.toLocaleString('id-ID')}` : ''}
         </td>
         <td style="white-space:nowrap;">
           <button type="button" class="btn btn-blue btn-sm" onclick='openMemberFormModal(${JSON.stringify(m)})'>Edit</button>
-          ${piutang > 0 ? `<button type="button" class="btn btn-green btn-sm" onclick='openBayarPiutangModal(${JSON.stringify(m)})'>Bayar Tempo</button>` : ''}
+          ${m.piutang > 0 ? `<button type="button" class="btn btn-green btn-sm" onclick='openBayarPiutangModal(${JSON.stringify(m)})'>Bayar Tempo</button>` : ''}
         </td>
       </tr>
     `;
@@ -1444,7 +1466,7 @@ function openMemberFormModal(memberData) {
   document.getElementById('mbrKode').value = memberData ? (memberData.id || '') : '';
   document.getElementById('mbrNama').value = memberData ? (memberData.nama || '') : '';
   document.getElementById('mbrNoHp').value = memberData ? (memberData.noHp || '') : '';
-  document.getElementById('mbrLevel').value = memberData ? (memberData.level || 'REGULAR') : 'REGULAR';
+  document.getElementById('mbrLevel').value = memberData ? (memberData.level || 'VIP') : 'VIP';
   document.getElementById('mbrLimitKredit').value = memberData ? (memberData.limitKredit || 0) : 0;
   document.getElementById('mbrAlamat').value = memberData ? (memberData.alamat || '') : '';
   document.getElementById('memberModalTitle').textContent = memberData ? `Edit Pelanggan: ${memberData.nama}` : 'Tambah Pelanggan VIP / Reseller Baru';
@@ -1454,14 +1476,14 @@ function openMemberFormModal(memberData) {
 
 function submitMemberForm(isSaveAndNew) {
   const payload = {
-    id: document.getElementById('mbrKode').value.trim(),
+    memberId: document.getElementById('mbrKode').value.trim(),
     nama: document.getElementById('mbrNama').value.trim(),
-    noHp: document.getElementById('mbrNoHp').value.trim(),
-    level: document.getElementById('mbrLevel').value,
-    limitKredit: Number(document.getElementById('mbrLimitKredit').value) || 0,
-    alamat: document.getElementById('mbrAlamat').value.trim()
+    phone: document.getElementById('mbrNoHp').value.trim(),
+    priceLevel: document.getElementById('mbrLevel').value,
+    creditLimit: Number(document.getElementById('mbrLimitKredit').value) || 0,
+    address: document.getElementById('mbrAlamat').value.trim()
   };
-  if (!payload.nama || !payload.noHp) {
+  if (!payload.nama || !payload.phone) {
     return alert('Nama Pelanggan dan No. HP/WA wajib diisi!');
   }
 
@@ -1493,14 +1515,16 @@ function submitBayarPiutang() {
   if (bayar <= 0) return alert('Nominal pembayaran tempo harus lebih dari 0.');
   if (bayar > sisa) return alert('Nominal bayar melebihi sisa tagihan tempo reseller!');
 
+  const metode = document.getElementById('bpMetode').value;
+  const catatan = document.getElementById('bpCatatan').value.trim();
+
   const payload = {
     memberId: document.getElementById('bpMemberId').value,
-    nominal: bayar,
-    metode: document.getElementById('bpMetode').value,
-    catatan: document.getElementById('bpCatatan').value.trim()
+    amountPaid: bayar,
+    note: `[${metode}] ${catatan}`.trim()
   };
 
-  callAdminApi('members/pay-receivable', payload, res => {
+  callAdminApi('members/pay-debt', payload, res => {
     closeModal('bayarPiutangModal');
     loadMembersTable();
     alert(res.message || 'Pembayaran tagihan tempo reseller berhasil dicatat.');
@@ -2180,3 +2204,27 @@ window.addEventListener('DOMContentLoaded', () => {
   loadCategoriesAdmin();
   loadMasterCatalog();
 });
+
+// =========================================================
+// NAVIGASI KE KASIR & LOGOUT SISTEM
+// =========================================================
+window.goKasir = function() {
+  window.location.href = 'kasir_konter.html';
+};
+
+window.logout = async function() {
+  if (!confirm('Yakin ingin keluar dari sistem DANISH CELL POS?')) return;
+
+  try {
+    if (typeof LocalDB !== 'undefined' && typeof LocalDB.clearSensitiveCacheOnLogout === 'function') {
+      await LocalDB.clearSensitiveCacheOnLogout();
+    }
+  } catch (err) {
+    console.warn('Gagal membersihkan cache lokal:', err);
+  }
+
+  localStorage.removeItem('pos_session');
+  localStorage.removeItem('user_session');
+  sessionStorage.clear();
+  window.location.href = 'login_konter.html';
+};
