@@ -16,10 +16,10 @@ function readActiveSession() {
 const SESSION = readActiveSession();
 const DEVICE_ID = localStorage.getItem('POS_DEVICE_ID') || 'UNKNOWN_DEV';
 
-// Redirect ke login.html jika belum ada sesi (kecuali sedang di halaman login atau display)
+// Redirect ke login_konter.html jika belum ada sesi (kecuali sedang di halaman login atau display)
 const currentPath = window.location.pathname;
-if (!SESSION && !currentPath.endsWith('login.html') && !currentPath.endsWith('display.html')) {
-  window.location.href = 'login.html';
+if (!SESSION && !currentPath.endsWith('login_konter.html') && !currentPath.endsWith('display.html')) {
+  window.location.href = 'login_konter.html';
 }
 
 const ApiClient = {
@@ -31,8 +31,8 @@ const ApiClient = {
     sessionStorage.removeItem('POS_SESSION');
     sessionStorage.removeItem('DANISH_POS_SESSION');
     if (reason) alert(reason);
-    if (!window.location.pathname.endsWith('login.html')) {
-      window.location.href = 'login.html';
+    if (!window.location.pathname.endsWith('login_konter.html')) {
+      window.location.href = 'login_konter.html';
     }
   },
 
