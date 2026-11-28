@@ -970,10 +970,17 @@
   <div id="thermalReceiptArea" class="thermal-only"></div>
 
   <script src="https://unpkg.com/dexie@3.2.4/dist/dexie.min.js"></script>
-  <script src="JS/js_db.js?v=100"></script>
-  <script src="JS/js_api.js?v=100"></script>
-  <script src="JS/js_promo.js?v=100"></script>
-  <script src="JS/js_kasir.js?v=100"></script>
-  <script src="JS/js_security.js?v=100"></script>
+ <!-- 1. Library Dexie.js WAJIB dimuat paling pertama -->
+<script src="https://unpkg.com/dexie@3.2.4/dist/dexie.min.js"></script>
+
+<!-- 2. Database & API -->
+<script src="JS/js_db.js"></script>
+<script src="JS/js_api.js"></script>
+<script src="JS/js_security.js"></script>
+
+<!-- 3. Modul Admin, Promo & Laporan -->
+<script src="JS/js_promo.js"></script>
+<script src="JS/js_report.js"></script>
+<script src="JS/js_admin.js"></script>
 </body>
 </html>
