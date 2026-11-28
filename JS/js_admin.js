@@ -1012,48 +1012,42 @@ function submitProduct(isSaveAndNew) {
 // =========================================================
 function openStockAdjModal() {
   STOCK_ADJ_ROWS = [];
-  document.getElementById('adjNoRef').value = '';
+  document.getElementById('adjNomor').value = 'ADJ-' + Date.now().toString().slice(-6);
   document.getElementById('adjTanggal').value = getTodayIsoDate();
-  document.getElementById('adjTipe').value = 'Penyesuaian Stok';
-  document.getElementById('adjCatatan').value = '';
-  document.getElementById('adjItemSearch').value = '';
+  document.getElementById('adjKeterangan').value = '';
+  document.getElementById('adjSearchInput').value = '';
   renderStockAdjRows();
   document.getElementById('stockAdjModal').classList.add('open');
-  setTimeout(() => document.getElementById('adjItemSearch').focus(), 100);
+  setTimeout(() => document.getElementById('adjSearchInput').focus(), 100);
 }
 
 function addStockAdjItem() {
-  const inp = document.getElementById('adjItemSearch');
+  const inp = document.getElementById('adjSearchInput');
   const query = inp.value.trim();
   if (!query) return;
 
   const item = findCatalogProduct(query);
-  if (!item) {
-    return alert('Unit HP / Aksesoris tidak ditemukan di katalog! Pastikan produk sudah terdaftar.');
-  }
+  if (!item) return alert('Unit HP / Aksesoris tidak ditemukan di katalog!');
 
   const existing = STOCK_ADJ_ROWS.find(r => r.sku === item.sku);
   if (existing) {
-    existing.qtyAktual += 1;
+    existing.diff += 1;
   } else {
-    const stokSistem = item.stokTerkini != null ? item.stokTerkini : (item.saldoAwal || 0);
+    const stokSistem = item.stokTerkini != null ? Number(item.stokTerkini) : Number(item.saldoAwal || 0);
     STOCK_ADJ_ROWS.push({
       sku: item.sku,
-      barcode: String(item.barcode || item.sku).split(',')[0].trim(),
       nama: item.nama,
       satuan: item.satuan || 'UNIT',
-      stokSistem: stokSistem,
-      qtyAktual: stokSistem,
-      hpp: item.hargaModal || 0
+      stokSistem,
+      diff: 0
     });
   }
-
   inp.value = '';
   renderStockAdjRows();
 }
 
-function updateStockAdjQty(idx, val) {
-  STOCK_ADJ_ROWS[idx].qtyAktual = Number(val) || 0;
+function updateStockAdjDiff(idx, val) {
+  STOCK_ADJ_ROWS[idx].diff = Number(val) || 0;
   renderStockAdjRows();
 }
 
@@ -1062,156 +1056,132 @@ function removeStockAdjRow(idx) {
   renderStockAdjRows();
 }
 
+function clearStockAdjRows() {
+  STOCK_ADJ_ROWS = [];
+  renderStockAdjRows();
+}
+
 function renderStockAdjRows() {
   const tbody = document.getElementById('stockAdjTableBody');
-  const totalEl = document.getElementById('adjTotalSelisihVal');
   if (!tbody) return;
-
-  if (STOCK_ADJ_ROWS.length === 0) {
-    tbody.innerHTML = '<tr><td colspan="8" style="text-align:center; color:var(--text-muted); padding:20px;">Belum ada unit HP / aksesoris yang ditambahkan ke daftar penyesuaian stok.</td></tr>';
-    if (totalEl) totalEl.textContent = 'Rp 0';
-    return;
-  }
-
-  let totalNilaiSelisih = 0;
   tbody.innerHTML = STOCK_ADJ_ROWS.map((r, idx) => {
-    const selisih = r.qtyAktual - r.stokSistem;
-    const nilai = selisih * r.hpp;
-    totalNilaiSelisih += nilai;
-    const selisihColor = selisih > 0 ? 'var(--primary)' : (selisih < 0 ? 'var(--red)' : 'var(--text-muted)');
+    const stokAkhir = r.stokSistem + r.diff;
     return `
       <tr>
-        <td><strong>${r.sku}</strong><br><small style="color:var(--text-muted);">${r.barcode}</small></td>
+        <td><strong>${r.sku}</strong></td>
         <td>${r.nama}</td>
+        <td style="text-align:right;">${r.stokSistem}</td>
+        <td style="text-align:right;">
+          <input type="number" value="${r.diff}" onchange="updateStockAdjDiff(${idx}, this.value)" style="width:110px; text-align:right; font-weight:700;">
+        </td>
         <td>${r.satuan}</td>
-        <td><strong>${r.stokSistem}</strong></td>
-        <td><input type="number" value="${r.qtyAktual}" onchange="updateStockAdjQty(${idx}, this.value)" style="width:90px; font-weight:700;"></td>
-        <td style="color:${selisihColor}; font-weight:700;">${selisih > 0 ? '+' + selisih : selisih}</td>
-        <td>Rp ${nilai.toLocaleString('id-ID')}</td>
-        <td><button type="button" class="btn btn-red btn-sm" onclick="removeStockAdjRow(${idx})">Hapus</button></td>
+        <td style="text-align:right; font-weight:800; color:${stokAkhir < 0 ? 'var(--red)' : 'var(--blue)'};">${stokAkhir}</td>
+        <td><button type="button" class="btn btn-red btn-sm" onclick="removeStockAdjRow(${idx})">&#10006;</button></td>
       </tr>
     `;
-  }).join('');
-
-  if (totalEl) {
-    totalEl.textContent = (totalNilaiSelisih < 0 ? '-Rp ' : 'Rp ') + Math.abs(totalNilaiSelisih).toLocaleString('id-ID');
-  }
+  }).join('') || '<tr><td colspan="7" style="text-align:center; color:var(--text-muted); padding:18px;">Belum ada unit HP / aksesoris yang ditambahkan.</td></tr>';
 }
 
 function submitStockAdjustment(isSaveAndNew) {
-  if (STOCK_ADJ_ROWS.length === 0) {
-    return alert('Tambahkan minimal 1 unit HP / barang ke tabel penyesuaian stok.');
-  }
+  const validRows = STOCK_ADJ_ROWS.filter(r => r.diff !== 0);
+  if (validRows.length === 0) return alert('Isi perubahan kuantitas (+ / -) minimal pada 1 barang.');
 
   const payload = {
-    noRef: document.getElementById('adjNoRef').value.trim(),
+    nomor: document.getElementById('adjNomor').value.trim(),
     tanggal: document.getElementById('adjTanggal').value,
-    tipe: document.getElementById('adjTipe').value,
-    catatan: document.getElementById('adjCatatan').value.trim(),
-    items: STOCK_ADJ_ROWS
+    keterangan: document.getElementById('adjKeterangan').value.trim(),
+    items: validRows.map(r => ({ sku: r.sku, qtyDiff: r.diff, stockAfter: r.stokSistem + r.diff }))
   };
 
-  callAdminApi('inventory/save-adjustment', payload, res => {
+  callAdminApi('inventory/stock-adjustment', payload, res => {
     loadMasterCatalog();
     if (isSaveAndNew) {
       openStockAdjModal();
     } else {
       closeModal('stockAdjModal');
-      alert(res.message || 'Penyesuaian stok berhasil disimpan.');
+      alert(res?.message || 'Penyesuaian stok berhasil disimpan.');
     }
   }, 'Menyimpan Penyesuaian Stok...');
+}
+
+function printStockAdjustment() {
+  if (STOCK_ADJ_ROWS.length === 0) return alert('Daftar penyesuaian stok masih kosong.');
+  const area = document.getElementById('stockAdjPrintArea');
+  area.innerHTML = `
+    <h3>Bukti Penyesuaian Stok — ${document.getElementById('adjNomor').value}</h3>
+    <p>Tanggal: ${document.getElementById('adjTanggal').value} | Keterangan: ${document.getElementById('adjKeterangan').value || '-'}</p>
+    <table border="1" cellspacing="0" cellpadding="6" style="width:100%; border-collapse:collapse;">
+      <thead><tr><th>SKU</th><th>Nama Barang</th><th>Stok Awal</th><th>Perubahan</th><th>Stok Akhir</th></tr></thead>
+      <tbody>${STOCK_ADJ_ROWS.map(r => `<tr><td>${r.sku}</td><td>${r.nama}</td><td>${r.stokSistem}</td><td>${r.diff}</td><td>${r.stokSistem + r.diff}</td></tr>`).join('')}</tbody>
+    </table>
+  `;
+  area.classList.add('printing');
+  window.print();
+  area.classList.remove('printing');
 }
 
 // =========================================================
 // MODAL & LOGIKA SET HARGA MASSAL ECER / VIP / RESELLER
 // =========================================================
+function getTierPriceFromItem(item, tier) {
+  if (!item) return 0;
+  if (tier === 'Member') return Number(item.hargaMember || item.hargaJual || 0);
+  if (tier === 'Tingkat 3') return Number(item.hargaTingkat3 || item.hargaJual || 0);
+  if (tier === 'Tingkat 4') return Number(item.hargaTingkat4 || item.hargaJual || 0);
+  if (tier === 'Tingkat 5') return Number(item.hargaTingkat5 || item.hargaJual || 0);
+  return Number(item.hargaJual || 0);
+}
+
 function openSetHargaModal() {
   SET_HARGA_ROWS = [];
-  document.getElementById('shNoRef').value = '';
-  document.getElementById('shTanggal').value = getTodayIsoDate();
-  document.getElementById('shKategori').value = '';
-  document.getElementById('shMetode').value = 'NOMINAL';
-  document.getElementById('shNilaiUbah').value = 0;
-  document.getElementById('shItemSearch').value = '';
+  document.getElementById('shNama').value = 'PRC-' + Date.now().toString().slice(-6);
+  document.getElementById('shUntukHarga').value = 'Reguler';
+  document.getElementById('shMulaiBerlaku').value = getTodayIsoDate();
+  document.getElementById('shCatatan').value = '';
+  document.getElementById('shSearchInput').value = '';
   renderSetHargaRows();
   document.getElementById('setHargaModal').classList.add('open');
-  setTimeout(() => document.getElementById('shItemSearch').focus(), 100);
+  setTimeout(() => document.getElementById('shSearchInput').focus(), 100);
 }
 
 function addSetHargaItem() {
-  const inp = document.getElementById('shItemSearch');
-  const query = inp.value.trim();
-  if (!query) return;
-
-  const item = findCatalogProduct(query);
-  if (!item) {
-    return alert('Unit HP / Aksesoris tidak ditemukan di katalog.');
-  }
+  const inp = document.getElementById('shSearchInput');
+  const item = findCatalogProduct(inp.value.trim());
+  if (!item) return alert('Unit HP / Aksesoris tidak ditemukan di katalog.');
 
   if (!SET_HARGA_ROWS.some(r => r.sku === item.sku)) {
-    SET_HARGA_ROWS.push({
-      sku: item.sku,
-      barcode: String(item.barcode || item.sku).split(',')[0].trim(),
-      nama: item.nama,
-      satuan: item.satuan || 'UNIT',
-      hpp: item.hargaModal || 0,
-      hargaJual: item.hargaJual || 0,
-      hargaMember: item.hargaMember || item.hargaJual || 0,
-      hargaTingkat3: item.hargaTingkat3 || 0
-    });
+    const tier = document.getElementById('shUntukHarga').value;
+    const oldPrice = getTierPriceFromItem(item, tier);
+    SET_HARGA_ROWS.push({ sku: item.sku, nama: item.nama, hargaLama: oldPrice, hargaBaru: oldPrice });
   }
-
   inp.value = '';
   renderSetHargaRows();
 }
 
 function loadCategoryToSetHarga() {
-  const cat = document.getElementById('shKategori').value;
-  if (!cat) return;
-  const items = MASTER_PRODUCTS_CACHE.filter(p => p.kategori === cat);
-  items.forEach(item => {
-    if (!SET_HARGA_ROWS.some(r => r.sku === item.sku)) {
-      SET_HARGA_ROWS.push({
-        sku: item.sku,
-        barcode: String(item.barcode || item.sku).split(',')[0].trim(),
-        nama: item.nama,
-        satuan: item.satuan || 'UNIT',
-        hpp: item.hargaModal || 0,
-        hargaJual: item.hargaJual || 0,
-        hargaMember: item.hargaMember || item.hargaJual || 0,
-        hargaTingkat3: item.hargaTingkat3 || 0
-      });
-    }
+  const cat = document.getElementById('masterCategoryFilter')?.value || '';
+  const tier = document.getElementById('shUntukHarga').value;
+  const items = MASTER_PRODUCTS_CACHE.filter(p => !cat || p.kategori === cat);
+  if (items.length === 0) return alert('Tidak ada produk pada filter kategori tersebut.');
+
+  SET_HARGA_ROWS = items.map(item => {
+    const oldPrice = getTierPriceFromItem(item, tier);
+    return { sku: item.sku, nama: item.nama, hargaLama: oldPrice, hargaBaru: oldPrice };
   });
   renderSetHargaRows();
 }
 
-function applyBulkSetHarga() {
-  if (SET_HARGA_ROWS.length === 0) {
-    return alert('Tambahkan unit HP / aksesoris ke tabel terlebih dahulu.');
-  }
-  const metode = document.getElementById('shMetode').value;
-  const nilai = Number(document.getElementById('shNilaiUbah').value) || 0;
-
+function refreshSetHargaOldPrices() {
+  const tier = document.getElementById('shUntukHarga').value;
   SET_HARGA_ROWS.forEach(r => {
-    if (metode === 'PERSEN') {
-      r.hargaJual = Math.max(0, Math.round(r.hargaJual * (1 + (nilai / 100))));
-      r.hargaMember = Math.max(0, Math.round(r.hargaMember * (1 + (nilai / 100))));
-      if (r.hargaTingkat3 > 0) r.hargaTingkat3 = Math.max(0, Math.round(r.hargaTingkat3 * (1 + (nilai / 100))));
-    } else if (metode === 'NOMINAL') {
-      r.hargaJual = Math.max(0, r.hargaJual + nilai);
-      r.hargaMember = Math.max(0, r.hargaMember + nilai);
-      if (r.hargaTingkat3 > 0) r.hargaTingkat3 = Math.max(0, r.hargaTingkat3 + nilai);
-    } else if (metode === 'MARGIN_HPP') {
-      r.hargaJual = Math.max(0, Math.round(r.hpp * (1 + (nilai / 100))));
-    }
+    const prod = MASTER_PRODUCTS_CACHE.find(p => p.sku === r.sku);
+    r.hargaLama = getTierPriceFromItem(prod, tier);
   });
-
   renderSetHargaRows();
 }
 
-function updateSetHargaField(idx, field, val) {
-  SET_HARGA_ROWS[idx][field] = Math.max(0, Number(val) || 0);
+function updateSetHargaNewVal(idx, val) {
+  SET_HARGA_ROWS[idx].hargaBaru = Math.max(0, Number(val) || 0);
 }
 
 function removeSetHargaRow(idx) {
@@ -1219,94 +1189,91 @@ function removeSetHargaRow(idx) {
   renderSetHargaRows();
 }
 
+function clearSetHargaRows() {
+  SET_HARGA_ROWS = [];
+  renderSetHargaRows();
+}
+
 function renderSetHargaRows() {
   const tbody = document.getElementById('setHargaTableBody');
   if (!tbody) return;
-
-  if (SET_HARGA_ROWS.length === 0) {
-    tbody.innerHTML = '<tr><td colspan="8" style="text-align:center; color:var(--text-muted); padding:20px;">Belum ada unit HP / aksesoris pada daftar perubahan harga.</td></tr>';
-    return;
-  }
-
   tbody.innerHTML = SET_HARGA_ROWS.map((r, idx) => `
     <tr>
-      <td><strong>${r.sku}</strong><br><small style="color:var(--text-muted);">${r.barcode}</small></td>
+      <td><strong>${r.sku}</strong></td>
       <td>${r.nama}</td>
-      <td>${r.satuan}</td>
-      <td>Rp ${Number(r.hpp).toLocaleString('id-ID')}</td>
-      <td><input type="number" value="${r.hargaJual}" onchange="updateSetHargaField(${idx}, 'hargaJual', this.value)" style="width:115px; font-weight:700;"></td>
-      <td><input type="number" value="${r.hargaMember}" onchange="updateSetHargaField(${idx}, 'hargaMember', this.value)" style="width:115px;"></td>
-      <td><input type="number" value="${r.hargaTingkat3}" onchange="updateSetHargaField(${idx}, 'hargaTingkat3', this.value)" style="width:115px;"></td>
-      <td><button type="button" class="btn btn-red btn-sm" onclick="removeSetHargaRow(${idx})">Hapus</button></td>
+      <td style="text-align:right;">Rp ${Number(r.hargaLama).toLocaleString('id-ID')}</td>
+      <td style="text-align:right;">
+        <input type="number" value="${r.hargaBaru}" onchange="updateSetHargaNewVal(${idx}, this.value)" style="width:135px; text-align:right; font-weight:700;">
+      </td>
+      <td><button type="button" class="btn btn-red btn-sm" onclick="removeSetHargaRow(${idx})">&#10006;</button></td>
     </tr>
-  `).join('');
+  `).join('') || '<tr><td colspan="5" style="text-align:center; color:var(--text-muted); padding:18px;">Belum ada unit HP / aksesoris pada daftar perubahan harga.</td></tr>';
 }
 
 function submitSetHarga(isSaveAndNew) {
-  if (SET_HARGA_ROWS.length === 0) {
-    return alert('Tambahkan minimal 1 unit HP / aksesoris ke daftar Set Harga.');
-  }
-
+  if (SET_HARGA_ROWS.length === 0) return alert('Tambahkan minimal 1 unit HP / aksesoris.');
   const payload = {
-    noRef: document.getElementById('shNoRef').value.trim(),
-    tanggal: document.getElementById('shTanggal').value,
-    items: SET_HARGA_ROWS
+    nama: document.getElementById('shNama').value.trim(),
+    tier: document.getElementById('shUntukHarga').value,
+    effectiveDate: document.getElementById('shMulaiBerlaku').value,
+    catatan: document.getElementById('shCatatan').value.trim(),
+    items: SET_HARGA_ROWS.map(r => ({ sku: r.sku, newPrice: Number(r.hargaBaru) || 0 }))
   };
 
-  callAdminApi('admin/bulk-update-price', payload, res => {
+  callAdminApi('admin/save-bulk-price', payload, res => {
     loadMasterCatalog();
     if (isSaveAndNew) {
       openSetHargaModal();
     } else {
       closeModal('setHargaModal');
-      alert(res.message || 'Perubahan harga jual & antrean label harga etalase berhasil disimpan.');
+      alert(res?.message || 'Perubahan harga jual berhasil disimpan.');
     }
   }, 'Menyimpan Harga Jual Baru...');
 }
 
 // =========================================================
-// MODAL & LOGIKA KOMISI / INSENTIF SALES HP & PROMO BUNDLING
+// MODAL & LOGIKA KOMISI / INSENTIF SALES HP
 // =========================================================
 function openKomisiModal() {
   KOMISI_ROWS = [];
-  document.getElementById('kmsNama').value = '';
-  document.getElementById('kmsItemSearch').value = '';
+  document.getElementById('komNama').value = '';
+  document.getElementById('komLevel').value = '2';
+  document.getElementById('komTanggal').value = getTodayIsoDate();
+  document.getElementById('komJenis').value = 'Nominal';
+  document.getElementById('komCatatan').value = '';
+  document.getElementById('komSearchInput').value = '';
+  updateKomisiTableHeader();
   renderKomisiRows();
   document.getElementById('komisiModal').classList.add('open');
+  setTimeout(() => document.getElementById('komNama').focus(), 100);
+}
 
-  callAdminApi('admin/get-komisi', {}, res => {
-    if (res && res.items) {
-      document.getElementById('kmsNama').value = res.namaProgram || '';
-      KOMISI_ROWS = res.items;
-      renderKomisiRows();
-    }
-  }, 'Memuat Skema Komisi Sales...', true);
+function updateKomisiTableHeader() {
+  const jenis = document.getElementById('komJenis')?.value || 'Nominal';
+  const th = document.getElementById('komBaruColHeader');
+  if (th) th.textContent = jenis === 'Persentase' ? 'Komisi Baru (%)' : 'Komisi Baru (Rp)';
 }
 
 function addKomisiItem() {
-  const inp = document.getElementById('kmsItemSearch');
-  const query = inp.value.trim();
-  if (!query) return;
-
-  const item = findCatalogProduct(query);
+  const inp = document.getElementById('komSearchInput');
+  const item = findCatalogProduct(inp.value.trim());
   if (!item) return alert('Unit HP / Aksesoris tidak ditemukan di katalog.');
 
   if (!KOMISI_ROWS.some(r => r.sku === item.sku)) {
     KOMISI_ROWS.push({
       sku: item.sku,
-      barcode: String(item.barcode || item.sku).split(',')[0].trim(),
       nama: item.nama,
-      satuan: item.satuan || 'UNIT',
-      komisiPct: 0,
-      komisiNominal: 15000
+      harga: Number(item.hargaJual || 0),
+      komisiLama: Number(item.komisi || 0),
+      komisiBaru: Number(item.komisi || 0)
     });
   }
   inp.value = '';
   renderKomisiRows();
 }
 
-function updateKomisiField(idx, field, val) {
-  KOMISI_ROWS[idx][field] = Math.max(0, Number(val) || 0);
+function updateKomisiNewVal(idx, val) {
+  KOMISI_ROWS[idx].komisiBaru = Math.max(0, Number(val) || 0);
 }
 
 function removeKomisiRow(idx) {
@@ -1314,76 +1281,47 @@ function removeKomisiRow(idx) {
   renderKomisiRows();
 }
 
+function clearKomisiRows() {
+  KOMISI_ROWS = [];
+  renderKomisiRows();
+}
+
 function renderKomisiRows() {
   const tbody = document.getElementById('komisiTableBody');
   if (!tbody) return;
-  if (KOMISI_ROWS.length === 0) {
-    tbody.innerHTML = '<tr><td colspan="6" style="text-align:center; color:var(--text-muted); padding:16px;">Belum ada unit HP / aksesoris yang diatur komisinya.</td></tr>';
-    return;
-  }
   tbody.innerHTML = KOMISI_ROWS.map((r, idx) => `
     <tr>
-      <td><strong>${r.sku}</strong><br><small style="color:var(--text-muted);">${r.barcode}</small></td>
+      <td><strong>${r.sku}</strong></td>
       <td>${r.nama}</td>
-      <td>${r.satuan}</td>
-      <td><input type="number" step="0.1" value="${r.komisiPct}" onchange="updateKomisiField(${idx}, 'komisiPct', this.value)" style="width:90px;"></td>
-      <td><input type="number" value="${r.komisiNominal}" onchange="updateKomisiField(${idx}, 'komisiNominal', this.value)" style="width:125px;"></td>
-      <td><button type="button" class="btn btn-red btn-sm" onclick="removeKomisiRow(${idx})">Hapus</button></td>
+      <td style="text-align:right;">Rp ${r.harga.toLocaleString('id-ID')}</td>
+      <td style="text-align:right;">${r.komisiLama.toLocaleString('id-ID')}</td>
+      <td style="text-align:right;">
+        <input type="number" value="${r.komisiBaru}" onchange="updateKomisiNewVal(${idx}, this.value)" style="width:130px; text-align:right; font-weight:700;">
+      </td>
+      <td><button type="button" class="btn btn-red btn-sm" onclick="removeKomisiRow(${idx})">&#10006;</button></td>
     </tr>
-  `).join('');
+  `).join('') || '<tr><td colspan="6" style="text-align:center; color:var(--text-muted); padding:16px;">Belum ada unit HP / jasa ditambahkan.</td></tr>';
 }
 
-function submitKomisi() {
+function submitKomisi(isSaveAndNew) {
+  if (KOMISI_ROWS.length === 0) return alert('Tambahkan minimal 1 unit HP / barang.');
   const payload = {
-    namaProgram: document.getElementById('kmsNama').value.trim() || 'Insentif Penjualan HP & Aksesoris',
-    items: KOMISI_ROWS
+    nama: document.getElementById('komNama').value.trim() || 'Insentif Penjualan HP',
+    level: document.getElementById('komLevel').value,
+    tanggal: document.getElementById('komTanggal').value,
+    jenis: document.getElementById('komJenis').value,
+    catatan: document.getElementById('komCatatan').value.trim(),
+    items: KOMISI_ROWS.map(r => ({ sku: r.sku, commissionVal: Number(r.komisiBaru) || 0 }))
   };
-  callAdminApi('admin/save-komisi', payload, res => {
-    closeModal('komisiModal');
-    alert(res.message || 'Skema komisi & insentif sales konter berhasil disimpan.');
+
+  callAdminApi('admin/save-commission', payload, res => {
+    if (isSaveAndNew) {
+      openKomisiModal();
+    } else {
+      closeModal('komisiModal');
+      alert(res?.message || 'Skema komisi sales konter berhasil disimpan.');
+    }
   }, 'Menyimpan Skema Komisi...');
-}
-
-function openPromoModal() {
-  const elJenis = document.getElementById('prmJenis');
-  const elSyarat = document.getElementById('prmBarcodeSyarat');
-  const elMinQty = document.getElementById('prmMinQty');
-  const elHadiah = document.getElementById('prmBarcodeHadiah');
-  const elHarga = document.getElementById('prmHarga');
-  const elMulai = document.getElementById('prmMulai');
-  const elSelesai = document.getElementById('prmSelesai');
-
-  if (elJenis) elJenis.value = 'DISCOUNT';
-  if (elSyarat) elSyarat.value = '';
-  if (elMinQty) elMinQty.value = 1;
-  if (elHadiah) elHadiah.value = '';
-  if (elHarga) elHarga.value = 0;
-  if (elMulai) elMulai.value = getTodayIsoDate();
-  if (elSelesai) elSelesai.value = getTodayIsoDate();
-
-  const modal = document.getElementById('promoModal');
-  if (modal) modal.classList.add('open');
-}
-
-function submitPromo() {
-  const payload = {
-    jenis: document.getElementById('prmJenis')?.value || 'DISCOUNT',
-    barcodeSyarat: document.getElementById('prmBarcodeSyarat')?.value.trim() || '',
-    minQty: Number(document.getElementById('prmMinQty')?.value) || 1,
-    barcodeHadiah: document.getElementById('prmBarcodeHadiah')?.value.trim() || '',
-    hargaPromo: Number(document.getElementById('prmHarga')?.value) || 0,
-    mulai: document.getElementById('prmMulai')?.value || getTodayIsoDate(),
-    selesai: document.getElementById('prmSelesai')?.value || getTodayIsoDate()
-  };
-
-  if (!payload.barcodeSyarat) {
-    return alert('SKU / Barcode / IMEI syarat promo wajib diisi!');
-  }
-
-  callAdminApi('admin/save-promo', payload, res => {
-    closeModal('promoModal');
-    alert(res?.message || 'Promo konter berhasil disimpan & diaktifkan.');
-  }, 'Menyimpan Promo Konter...');
 }
 
 // =========================================================
