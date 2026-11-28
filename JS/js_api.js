@@ -1,5 +1,5 @@
 // JS/js_api.js - Konfigurasi Endpoint Backend GAS, Auto-Sync & Keamanan Sesi
-const GAS_API_URL = 'https://script.google.com/macros/s/AKfycbzyFxohvFDWhh73ZX8PZpnQXoBzB5pEM-HLTcN8Twu9-ABYvRMHU8CfhgF72Bk1uST0/exec';
+const GAS_API_URL = 'https://script.google.com/macros/s/AKfycbzJHuYQa0tZSfV77QbuHyw7oaLrfIzTaPznYdsGL3khV1tWfuq-ximK6OVQ4FcOZRfC4w/exec';
 
 function readActiveSession() {
   try {
