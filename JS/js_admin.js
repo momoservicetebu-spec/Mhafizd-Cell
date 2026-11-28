@@ -1324,6 +1324,48 @@ function submitKomisi(isSaveAndNew) {
   }, 'Menyimpan Skema Komisi...');
 }
 
+function openPromoModal() {
+  const elJenis = document.getElementById('prmJenis');
+  const elSyarat = document.getElementById('prmBarcodeSyarat');
+  const elMinQty = document.getElementById('prmMinQty');
+  const elHadiah = document.getElementById('prmBarcodeHadiah');
+  const elHarga = document.getElementById('prmHarga');
+  const elMulai = document.getElementById('prmMulai');
+  const elSelesai = document.getElementById('prmSelesai');
+
+  if (elJenis) elJenis.value = 'DISCOUNT';
+  if (elSyarat) elSyarat.value = '';
+  if (elMinQty) elMinQty.value = 1;
+  if (elHadiah) elHadiah.value = '';
+  if (elHarga) elHarga.value = 0;
+  if (elMulai) elMulai.value = getTodayIsoDate();
+  if (elSelesai) elSelesai.value = getTodayIsoDate();
+
+  const modal = document.getElementById('promoModal');
+  if (modal) modal.classList.add('open');
+}
+
+function submitPromo() {
+  const payload = {
+    jenis: document.getElementById('prmJenis')?.value || 'DISCOUNT',
+    barcodeSyarat: document.getElementById('prmBarcodeSyarat')?.value.trim() || '',
+    minQty: Number(document.getElementById('prmMinQty')?.value) || 1,
+    barcodeHadiah: document.getElementById('prmBarcodeHadiah')?.value.trim() || '',
+    hargaPromo: Number(document.getElementById('prmHarga')?.value) || 0,
+    mulai: document.getElementById('prmMulai')?.value || getTodayIsoDate(),
+    selesai: document.getElementById('prmSelesai')?.value || getTodayIsoDate()
+  };
+
+  if (!payload.barcodeSyarat) {
+    return alert('SKU / Barcode / IMEI syarat promo wajib diisi!');
+  }
+
+  callAdminApi('admin/save-promo', payload, res => {
+    closeModal('promoModal');
+    alert(res?.message || 'Promo konter berhasil disimpan & diaktifkan.');
+  }, 'Menyimpan Promo Konter...');
+}
+
 // =========================================================
 // TAB PELANGGAN VIP & RESELLER KONTER HP
 // =========================================================
