@@ -1345,44 +1345,45 @@ function submitKomisi() {
 }
 
 function openPromoModal() {
-  document.getElementById('promoNama').value = '';
-  document.getElementById('promoMulai').value = getTodayIsoDate();
-  document.getElementById('promoSelesai').value = getTodayIsoDate();
-  document.getElementById('promoMinBelanja').value = 0;
-  document.getElementById('promoNilai').value = 0;
-  document.getElementById('promoTipe').value = 'DISKON_PERSEN';
-  document.getElementById('promoModal').classList.add('open');
+  const elJenis = document.getElementById('prmJenis');
+  const elSyarat = document.getElementById('prmBarcodeSyarat');
+  const elMinQty = document.getElementById('prmMinQty');
+  const elHadiah = document.getElementById('prmBarcodeHadiah');
+  const elHarga = document.getElementById('prmHarga');
+  const elMulai = document.getElementById('prmMulai');
+  const elSelesai = document.getElementById('prmSelesai');
 
-  callAdminApi('admin/get-promos', {}, res => {
-    const tbody = document.getElementById('promoTableBody');
-    if (!tbody) return;
-    const list = (res && res.promos) || [];
-    tbody.innerHTML = list.map(p => `
-      <tr>
-        <td><strong>${p.nama}</strong></td>
-        <td>${p.tipe}</td>
-        <td>${p.tipe === 'DISKON_PERSEN' ? p.nilai + '%' : 'Rp ' + Number(p.nilai).toLocaleString('id-ID')}</td>
-        <td>${p.mulai} s/d ${p.selesai}</td>
-        <td><span class="badge badge-ok">Aktif</span></td>
-      </tr>
-    `).join('') || '<tr><td colspan="5" style="text-align:center; color:var(--text-muted);">Belum ada promo aktif.</td></tr>';
-  }, 'Memuat Daftar Promo...', true);
+  if (elJenis) elJenis.value = 'DISCOUNT';
+  if (elSyarat) elSyarat.value = '';
+  if (elMinQty) elMinQty.value = 1;
+  if (elHadiah) elHadiah.value = '';
+  if (elHarga) elHarga.value = 0;
+  if (elMulai) elMulai.value = getTodayIsoDate();
+  if (elSelesai) elSelesai.value = getTodayIsoDate();
+
+  const modal = document.getElementById('promoModal');
+  if (modal) modal.classList.add('open');
 }
 
 function submitPromo() {
   const payload = {
-    nama: document.getElementById('promoNama').value.trim(),
-    tipe: document.getElementById('promoTipe').value,
-    mulai: document.getElementById('promoMulai').value,
-    selesai: document.getElementById('promoSelesai').value,
-    minBelanja: Number(document.getElementById('promoMinBelanja').value) || 0,
-    nilai: Number(document.getElementById('promoNilai').value) || 0
+    jenis: document.getElementById('prmJenis')?.value || 'DISCOUNT',
+    barcodeSyarat: document.getElementById('prmBarcodeSyarat')?.value.trim() || '',
+    minQty: Number(document.getElementById('prmMinQty')?.value) || 1,
+    barcodeHadiah: document.getElementById('prmBarcodeHadiah')?.value.trim() || '',
+    hargaPromo: Number(document.getElementById('prmHarga')?.value) || 0,
+    mulai: document.getElementById('prmMulai')?.value || getTodayIsoDate(),
+    selesai: document.getElementById('prmSelesai')?.value || getTodayIsoDate()
   };
-  if (!payload.nama) return alert('Nama Promo wajib diisi!');
+
+  if (!payload.barcodeSyarat) {
+    return alert('SKU / Barcode / IMEI syarat promo wajib diisi!');
+  }
+
   callAdminApi('admin/save-promo', payload, res => {
-    alert(res.message || 'Promo berhasil diaktifkan.');
-    openPromoModal();
-  }, 'Menyimpan Promo...');
+    closeModal('promoModal');
+    alert(res?.message || 'Promo konter berhasil disimpan & diaktifkan.');
+  }, 'Menyimpan Promo Konter...');
 }
 
 // =========================================================
@@ -1391,16 +1392,16 @@ function submitPromo() {
 function normalizeMemberItem(m) {
   return {
     id: m.member_id || m.id || '',
-    cardCode: m.card_code || m.cardCode || '',
+    cardCode: m.card_code || m.cardCode || m.member_id || m.id || '-',
     nama: m.name || m.nama || '',
+    kategori: m.category || m.kategori || 'Member',
     noHp: m.phone || m.noHp || '-',
-    level: (m.price_level || m.level || 'UMUM').toUpperCase(),
+    levelHarga: m.price_level || m.levelHarga || m.level || 'Member',
     diskonPct: Number(m.member_discount_pct ?? m.diskonPct ?? 0),
     poin: Number(m.points ?? m.poin ?? 0),
-    totalBelanja: Number(m.total_spent ?? m.totalBelanja ?? 0),
-    piutang: Number(m.current_debt ?? m.piutang ?? 0),
     limitKredit: Number(m.credit_limit ?? m.limitKredit ?? 0),
-    kategori: m.category || m.kategori || 'Retail',
+    piutang: Number(m.current_debt ?? m.piutang ?? 0),
+    totalBelanja: Number(m.total_spent ?? m.totalBelanja ?? 0),
     alamat: m.address || m.alamat || ''
   };
 }
@@ -1408,7 +1409,7 @@ function normalizeMemberItem(m) {
 function loadMembersTable() {
   const cachedM = getAdminCache('MEMBERS');
   if (cachedM && Array.isArray(cachedM)) {
-    MEMBERS_CACHE = cachedM;
+    MEMBERS_CACHE = cachedM.map(normalizeMemberItem);
     filterMembersTable();
   }
 
@@ -1422,113 +1423,195 @@ function loadMembersTable() {
 
 function filterMembersTable() {
   const q = (document.getElementById('memberSearchInput')?.value || '').toLowerCase().trim();
-  const levelFilter = (document.getElementById('memberLevelFilter')?.value || '').trim().toUpperCase();
+  const catFilter = (document.getElementById('memberCategoryFilter')?.value || '').trim().toLowerCase();
+  const debtOnly = Boolean(document.getElementById('memberDebtOnlyFilter')?.checked);
   const tbody = document.getElementById('membersTableBody');
+  const totalPiutangEl = document.getElementById('totalPiutangBadge');
   if (!tbody) return;
 
-  const normalizedList = MEMBERS_CACHE.map(normalizeMemberItem);
-  const filtered = normalizedList.filter(m => {
+  const totalPiutangSemua = MEMBERS_CACHE.reduce((sum, m) => sum + Number(m.piutang || 0), 0);
+  if (totalPiutangEl) {
+    totalPiutangEl.textContent = 'Rp ' + totalPiutangSemua.toLocaleString('id-ID');
+  }
+
+  const filtered = MEMBERS_CACHE.filter(m => {
     const matchText = !q ||
       m.id.toLowerCase().includes(q) ||
       m.cardCode.toLowerCase().includes(q) ||
       m.nama.toLowerCase().includes(q) ||
       m.noHp.toLowerCase().includes(q);
-    const matchLevel = !levelFilter || m.level === levelFilter;
-    return matchText && matchLevel;
+    const matchCat = !catFilter || m.kategori.toLowerCase() === catFilter;
+    const matchDebt = !debtOnly || m.piutang > 0;
+    return matchText && matchCat && matchDebt;
   });
 
   tbody.innerHTML = filtered.map(m => {
-    const badgeClass = (m.level === 'RESELLER' || m.level === 'GROSIR' || m.level === 'WHOLESALE')
+    const badgeClass = m.kategori.toLowerCase() === 'grosir'
       ? 'badge-warn'
-      : (m.level === 'VIP' || m.level === 'SILVER' ? 'badge-ok' : '');
+      : (m.kategori.toLowerCase() === 'vip' ? 'badge-ok' : '');
 
     return `
       <tr>
         <td><strong>${m.id}</strong></td>
+        <td><code>${m.cardCode}</code></td>
         <td>${m.nama}</td>
+        <td><span class="badge ${badgeClass}">${m.kategori}</span></td>
         <td>${m.noHp}</td>
-        <td><span class="badge ${badgeClass}">${m.level}</span></td>
-        <td><strong>${m.poin.toLocaleString('id-ID')}</strong> Poin</td>
-        <td>Rp ${m.totalBelanja.toLocaleString('id-ID')}</td>
+        <td>${m.levelHarga}</td>
+        <td>${m.diskonPct}%</td>
+        <td><strong>${m.poin.toLocaleString('id-ID')}</strong></td>
+        <td>Rp ${m.limitKredit.toLocaleString('id-ID')}</td>
         <td style="color:${m.piutang > 0 ? 'var(--red)' : 'var(--text-muted)'}; font-weight:700;">
-          Rp ${m.piutang.toLocaleString('id-ID')}${m.limitKredit > 0 ? ` / ${m.limitKredit.toLocaleString('id-ID')}` : ''}
+          Rp ${m.piutang.toLocaleString('id-ID')}
         </td>
         <td style="white-space:nowrap;">
-          <button type="button" class="btn btn-blue btn-sm" onclick='openMemberFormModal(${JSON.stringify(m)})'>Edit</button>
-          ${m.piutang > 0 ? `<button type="button" class="btn btn-green btn-sm" onclick='openBayarPiutangModal(${JSON.stringify(m)})'>Bayar Tempo</button>` : ''}
+          <button type="button" class="btn btn-blue btn-sm" onclick='openMemberModal(${JSON.stringify(m)})'>Edit</button>
+          ${m.piutang > 0 ? `<button type="button" class="btn btn-green btn-sm" onclick="openPayDebtModal('${m.id}')">Bayar</button>` : ''}
         </td>
       </tr>
     `;
-  }).join('') || '<tr><td colspan="8" style="text-align:center; color:var(--text-muted);">Belum ada data pelanggan VIP / reseller konter.</td></tr>';
+  }).join('') || '<tr><td colspan="11" style="text-align:center; color:var(--text-muted); padding:18px;">Belum ada data pelanggan VIP / reseller konter.</td></tr>';
 }
 
-function openMemberFormModal(memberData) {
-  document.getElementById('mbrKode').value = memberData ? (memberData.id || '') : '';
-  document.getElementById('mbrNama').value = memberData ? (memberData.nama || '') : '';
-  document.getElementById('mbrNoHp').value = memberData ? (memberData.noHp || '') : '';
-  document.getElementById('mbrLevel').value = memberData ? (memberData.level || 'VIP') : 'VIP';
-  document.getElementById('mbrLimitKredit').value = memberData ? (memberData.limitKredit || 0) : 0;
-  document.getElementById('mbrAlamat').value = memberData ? (memberData.alamat || '') : '';
-  document.getElementById('memberModalTitle').textContent = memberData ? `Edit Pelanggan: ${memberData.nama}` : 'Tambah Pelanggan VIP / Reseller Baru';
-  document.getElementById('memberFormModal').classList.add('open');
-  setTimeout(() => document.getElementById('mbrNama').focus(), 100);
+function autoAdjustMemberTier() {
+  const kat = document.getElementById('mbrKategori')?.value;
+  const levelEl = document.getElementById('mbrLevelHarga');
+  if (!levelEl) return;
+  if (kat === 'Grosir') levelEl.value = 'Tingkat 3';
+  else if (kat === 'VIP' || kat === 'Member') levelEl.value = 'Member';
+  else levelEl.value = 'Reguler';
 }
 
-function submitMemberForm(isSaveAndNew) {
+function openMemberModal(memberData = null) {
+  const m = memberData ? normalizeMemberItem(memberData) : null;
+  document.getElementById('mbrId').value = m ? m.id : '';
+  document.getElementById('mbrKode').value = m ? (m.cardCode === '-' ? '' : m.cardCode) : '';
+  document.getElementById('mbrNama').value = m ? m.nama : '';
+  document.getElementById('mbrKategori').value = m ? m.kategori : 'Member';
+  document.getElementById('mbrHp').value = m ? (m.noHp === '-' ? '' : m.noHp) : '';
+  document.getElementById('mbrLevelHarga').value = m ? m.levelHarga : 'Member';
+  document.getElementById('mbrDiskon').value = m ? m.diskonPct : 0;
+  document.getElementById('mbrLimit').value = m ? m.limitKredit : 0;
+  document.getElementById('mbrPoin').value = m ? m.poin : 0;
+  document.getElementById('mbrAlamat').value = m ? m.alamat : '';
+
+  const titleEl = document.getElementById('memberModalTitle');
+  if (titleEl) {
+    titleEl.textContent = m ? `Edit Pelanggan: ${m.nama}` : 'Tambah Pelanggan VIP / Reseller Konter';
+  }
+  document.getElementById('memberModal').classList.add('open');
+  setTimeout(() => document.getElementById('mbrNama')?.focus(), 100);
+}
+
+function submitMember(isSaveAndNew) {
   const payload = {
-    memberId: document.getElementById('mbrKode').value.trim(),
+    memberId: document.getElementById('mbrId').value.trim(),
+    cardCode: document.getElementById('mbrKode').value.trim(),
     nama: document.getElementById('mbrNama').value.trim(),
-    phone: document.getElementById('mbrNoHp').value.trim(),
-    priceLevel: document.getElementById('mbrLevel').value,
-    creditLimit: Number(document.getElementById('mbrLimitKredit').value) || 0,
+    category: document.getElementById('mbrKategori').value,
+    phone: document.getElementById('mbrHp').value.trim(),
+    priceLevel: document.getElementById('mbrLevelHarga').value,
+    discountPct: Number(document.getElementById('mbrDiskon').value) || 0,
+    creditLimit: Number(document.getElementById('mbrLimit').value) || 0,
+    points: Number(document.getElementById('mbrPoin').value) || 0,
     address: document.getElementById('mbrAlamat').value.trim()
   };
-  if (!payload.nama || !payload.phone) {
-    return alert('Nama Pelanggan dan No. HP/WA wajib diisi!');
+
+  if (!payload.nama) {
+    return alert('Nama Pelanggan / Nama Konter wajib diisi!');
   }
 
   callAdminApi('members/save', payload, res => {
     loadMembersTable();
     if (isSaveAndNew) {
-      openMemberFormModal(null);
+      openMemberModal(null);
     } else {
-      closeModal('memberFormModal');
-      alert(res.message || 'Data pelanggan VIP / reseller konter berhasil disimpan.');
+      closeModal('memberModal');
+      alert(res?.message || 'Data pelanggan VIP / reseller berhasil disimpan.');
     }
   }, 'Menyimpan Data Pelanggan...');
 }
 
-function openBayarPiutangModal(memberData) {
-  document.getElementById('bpMemberId').value = memberData.id;
-  document.getElementById('bpMemberNama').value = `${memberData.nama} (${memberData.noHp})`;
-  document.getElementById('bpSisaPiutang').value = Number(memberData.piutang || 0);
-  document.getElementById('bpSisaPiutangLabel').value = 'Rp ' + Number(memberData.piutang || 0).toLocaleString('id-ID');
-  document.getElementById('bpNominalBayar').value = Number(memberData.piutang || 0);
-  document.getElementById('bpMetode').value = 'CASH';
-  document.getElementById('bpCatatan').value = '';
-  document.getElementById('bayarPiutangModal').classList.add('open');
+function openPayDebtModal(preselectMemberId = '') {
+  const debtors = MEMBERS_CACHE.filter(m => Number(m.piutang || 0) > 0);
+  if (debtors.length === 0) {
+    return alert('Tidak ada pelanggan/reseller yang memiliki tagihan tempo saat ini.');
+  }
+
+  const sel = document.getElementById('debtMemberSelect');
+  sel.innerHTML = debtors.map(m =>
+    `<option value="${m.id}">${m.nama} (${m.id}) — Tempo: Rp ${m.piutang.toLocaleString('id-ID')}</option>`
+  ).join('');
+
+  if (preselectMemberId && debtors.some(d => d.id === preselectMemberId)) {
+    sel.value = preselectMemberId;
+  }
+
+  onSelectDebtMember();
+  document.getElementById('debtPayMethod').value = 'TUNAI';
+  document.getElementById('debtPayNote').value = '';
+  document.getElementById('payDebtModal').classList.add('open');
 }
 
-function submitBayarPiutang() {
-  const sisa = Number(document.getElementById('bpSisaPiutang').value) || 0;
-  const bayar = Number(document.getElementById('bpNominalBayar').value) || 0;
-  if (bayar <= 0) return alert('Nominal pembayaran tempo harus lebih dari 0.');
-  if (bayar > sisa) return alert('Nominal bayar melebihi sisa tagihan tempo reseller!');
+function onSelectDebtMember() {
+  const selectedId = document.getElementById('debtMemberSelect')?.value;
+  const member = MEMBERS_CACHE.find(m => m.id === selectedId);
+  const debt = member ? Number(member.piutang || 0) : 0;
+  document.getElementById('debtCurrentAmount').textContent = 'Rp ' + debt.toLocaleString('id-ID');
+  document.getElementById('debtPayAmount').value = debt;
+}
 
-  const metode = document.getElementById('bpMetode').value;
-  const catatan = document.getElementById('bpCatatan').value.trim();
+function submitMemberDebtPayment() {
+  const memberId = document.getElementById('debtMemberSelect')?.value;
+  const member = MEMBERS_CACHE.find(m => m.id === memberId);
+  const sisa = member ? Number(member.piutang || 0) : 0;
+  const bayar = Number(document.getElementById('debtPayAmount')?.value) || 0;
 
-  const payload = {
-    memberId: document.getElementById('bpMemberId').value,
+  if (!memberId) return alert('Pilih pelanggan/reseller terlebih dahulu.');
+  if (bayar <= 0) return alert('Nominal pembayaran harus lebih dari 0.');
+  if (bayar > sisa) return alert('Nominal pembayaran melebihi sisa piutang!');
+
+  const metode = document.getElementById('debtPayMethod')?.value || 'TUNAI';
+  const catatan = document.getElementById('debtPayNote')?.value.trim() || '';
+
+  callAdminApi('members/pay-debt', {
+    memberId,
     amountPaid: bayar,
     note: `[${metode}] ${catatan}`.trim()
-  };
-
-  callAdminApi('members/pay-debt', payload, res => {
-    closeModal('bayarPiutangModal');
+  }, res => {
+    closeModal('payDebtModal');
     loadMembersTable();
-    alert(res.message || 'Pembayaran tagihan tempo reseller berhasil dicatat.');
-  }, 'Mencatat Pembayaran Tempo...');
+    alert(res?.message || 'Pelunasan / cicilan tempo reseller berhasil dicatat.');
+  }, 'Memproses Pelunasan Tempo...');
+}
+
+function printMemberList() {
+  if (!MEMBERS_CACHE || MEMBERS_CACHE.length === 0) {
+    return alert('Data pelanggan masih kosong.');
+  }
+  const rowsHtml = MEMBERS_CACHE.map((m, idx) => `
+    <tr>
+      <td>${idx + 1}</td>
+      <td>${m.id}</td>
+      <td>${m.nama}</td>
+      <td>${m.kategori}</td>
+      <td>${m.noHp}</td>
+      <td>${m.levelHarga}</td>
+      <td style="text-align:right;">Rp ${m.piutang.toLocaleString('id-ID')}</td>
+    </tr>
+  `).join('');
+
+  const win = window.open('', '_blank', 'width=850,height=650');
+  win.document.write(`
+    <html><head><title>Daftar Pelanggan &amp; Reseller DANISH CELL</title>
+    <style>body{font-family:sans-serif;padding:20px;}table{width:100%;border-collapse:collapse;font-size:12px;}th,td{border:1px solid #ccc;padding:6px 8px;}th{background:#f1f5f9;}</style>
+    </head><body>
+    <h3 style="margin:0 0 10px 0;">Daftar Pelanggan VIP &amp; Mitra Reseller — DANISH CELL</h3>
+    <table><thead><tr><th>No</th><th>ID</th><th>Nama</th><th>Kategori</th><th>No. HP</th><th>Level Harga</th><th>Sisa Tempo</th></tr></thead>
+    <tbody>${rowsHtml}</tbody></table>
+    <script>window.onload=function(){window.print();}<\/script></body></html>
+  `);
+  win.document.close();
 }
 
 // =========================================================
