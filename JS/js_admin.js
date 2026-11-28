@@ -2205,6 +2205,27 @@ window.addEventListener('DOMContentLoaded', () => {
   loadMasterCatalog();
 });
 
+function goKasir() {
+  window.location.href = 'kasir_konter.html';
+}
+
+async function logout() {
+  if (!confirm('Yakin ingin keluar dari sistem DANISH CELL POS?')) return;
+
+  try {
+    if (typeof LocalDB !== 'undefined' && typeof LocalDB.clearSensitiveCacheOnLogout === 'function') {
+      await LocalDB.clearSensitiveCacheOnLogout();
+    }
+  } catch (err) {
+    console.warn('Gagal membersihkan cache lokal:', err);
+  }
+
+  localStorage.removeItem('pos_session');
+  localStorage.removeItem('user_session');
+  sessionStorage.clear();
+  window.location.href = 'login_konter.html';
+}
+
 // =========================================================
 // NAVIGASI KE KASIR & LOGOUT SISTEM
 // =========================================================
