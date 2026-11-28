@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Login - Enterprise Retail POS &amp; SIS v3.1</title>
+  <title>Login - DANISH CELL POS &amp; SIS Konter HP v1.0</title>
   <style>
     :root {
       --primary: #10B981;
@@ -96,7 +96,7 @@
       animation: cardEnter 0.65s cubic-bezier(0.16, 1, 0.3, 1) forwards;
     }
 
-    /* Garis Laser Barcode Scanner Melintas di Puncak Kartu */
+    /* Garis Laser Scanner IMEI/Barcode Melintas di Puncak Kartu */
     .login-card::after {
       content: "";
       position: absolute;
@@ -146,7 +146,7 @@
       background: linear-gradient(135deg, #10B981 0%, #059669 100%);
       color: #fff;
       font-weight: 800;
-      padding: 11px 15px;
+      padding: 11px 14px;
       border-radius: 13px;
       font-size: 18px;
       letter-spacing: 0.5px;
@@ -171,7 +171,7 @@
     }
     p.sub {
       margin: 3px 0 0;
-      font-size: 13px;
+      font-size: 12.5px;
       color: var(--text-muted);
     }
 
@@ -343,10 +343,10 @@
 
   <div class="login-card" id="loginCard">
     <div class="brand">
-      <div class="brand-badge">POS</div>
+      <div class="brand-badge">DC</div>
       <div>
-        <h1>Enterprise Retail POS</h1>
-        <p class="sub">Store Information System v3.1</p>
+        <h1>DANISH CELL POS</h1>
+        <p class="sub">Sistem Kasir Konter HP, IMEI &amp; Aksesoris v1.0</p>
       </div>
     </div>
 
@@ -354,25 +354,25 @@
 
     <form id="loginForm">
       <div class="form-group">
-        <label>Kode Cabang / Gerai</label>
+        <label>Kode Cabang / Konter</label>
         <input type="text" id="storeCode" value="TK-001" required placeholder="Contoh: TK-001">
       </div>
       <div class="form-group">
-        <label>Username</label>
+        <label>Username Staf / Kasir</label>
         <input type="text" id="username" required autocomplete="off" placeholder="Masukkan username">
       </div>
       <div class="form-group">
-        <label>Password</label>
+        <label>Password / PIN Akses</label>
         <input type="password" id="password" required placeholder="••••••••">
       </div>
       <div class="form-group">
         <label>Mode Terminal</label>
         <select id="targetTerminal">
-          <option value="kasir">Terminal Kasir (POS)</option>
-          <option value="admin">Backoffice / Admin SIS</option>
+          <option value="kasir_konter">Terminal Kasir Konter (POS)</option>
+          <option value="admin_konter">Backoffice / Admin Konter (SIS)</option>
         </select>
       </div>
-      <button type="submit" id="btnSubmit" class="btn-login">Masuk ke Sistem</button>
+      <button type="submit" id="btnSubmit" class="btn-login">Masuk ke Sistem Konter</button>
     </form>
 
     <div class="device-info">
@@ -427,7 +427,7 @@
           },
           store: data.store || {
             kodeToko: data.storeCode || storeCodeInput,
-            namaToko: data.namaToko || data.storeName || 'Minimarket Pusat 01',
+            namaToko: data.namaToko || data.storeName || 'DANISH CELL Pusat',
             alamat: data.alamat || ''
           }
         };
@@ -442,8 +442,8 @@
         }, 350);
       } catch (err) {
         btn.disabled = false;
-        btn.textContent = 'Masuk ke Sistem';
-        errBox.textContent = err.message || 'Gagal login ke server.';
+        btn.textContent = 'Masuk ke Sistem Konter';
+        errBox.textContent = err.message || 'Gagal login ke server konter.';
         errBox.style.display = 'block';
 
         // Picu animasi shake pada kartu saat gagal login
@@ -454,3 +454,6 @@
   </script>
 </body>
 </html>
+```[cite: 2]
+
+Jika ada file berikutnya yang ingin Anda lanjutkan (seperti `kasir_konter.html`, `js_api.js`, `display.html`, atau `Code.gs`), silakan tempelkan kodenya!

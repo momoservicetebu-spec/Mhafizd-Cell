@@ -1,12 +1,12 @@
-// sw.js - Service Worker untuk Caching Aset Offline-First (Network-First Update)
-const CACHE_NAME = 'danish-pos-sis-v3.6';
+// sw.js - Service Worker untuk Caching Aset Offline-First (DANISH CELL POS & SIS v1.0)
+const CACHE_NAME = 'danish-cell-pos-v1.0';
 const ASSETS_TO_CACHE = [
   './',
   './index.html',
-  './login.html',
-  './kasir.html',
+  './login_konter.html',
+  './kasir_konter.html',
   './display.html',
-  './admin.html',
+  './admin_konter.html',
   './CSS/css_global.css',
   './CSS/css_thermal.css',
   './JS/js_db.js',
@@ -15,8 +15,10 @@ const ASSETS_TO_CACHE = [
   './JS/js_kasir.js',
   './JS/js_display.js',
   './JS/js_admin.js',
+  './JS/js_report.js',
   './JS/js_security.js',
-  'https://unpkg.com/dexie@3.2.4/dist/dexie.min.js'
+  'https://unpkg.com/dexie@3.2.4/dist/dexie.min.js',
+  'https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js'
 ];
 
 self.addEventListener('install', event => {

@@ -2,7 +2,9 @@
 <html lang="id">
 <head>
   <meta charset="UTF-8">
-  <title>Customer Display - Enterprise Retail POSv1.0</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Layar Pelanggan - DANISH CELL POS Konter HP v1.0</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
   <style>
     :root {
       --bg-canvas: #F4F6F9;
@@ -22,16 +24,17 @@
       background: var(--bg-canvas); color: var(--text-main);
     }
 
-    /* MODE SIAGA (IDLE SLIDESHOW PROMO) */
+    /* MODE SIAGA (IDLE SLIDESHOW PROMO KONTER HP) */
     #idleScreen {
       height: 100vh; width: 100vw; display: flex; flex-direction: column;
       align-items: center; justify-content: center; text-align: center;
-      background: linear-gradient(135deg, #0F172A 0%, #1E293B 100%);
+      background: linear-gradient(135deg, #0F172A 0%, #1E3A8A 55%, #0F172A 100%);
       color: #FFFFFF; padding: 40px;
     }
     .promo-slide-card {
-      background: rgba(255, 255, 255, 0.08); border: 1px solid rgba(255, 255, 255, 0.15);
-      border-radius: 24px; padding: 48px; max-width: 820px; width: 100%;
+      background: rgba(255, 255, 255, 0.08); border: 1px solid rgba(255, 255, 255, 0.18);
+      border-radius: 24px; padding: 48px; max-width: 840px; width: 100%;
+      box-shadow: 0 20px 45px rgba(0, 0, 0, 0.35);
     }
     .promo-tag {
       background: var(--emerald); color: #fff; padding: 6px 16px;
@@ -63,7 +66,7 @@
       font-variant-numeric: tabular-nums; text-align: right;
     }
 
-    /* Banner Member & PWP */
+    /* Banner Pelanggan VIP / Reseller & Promo */
     .member-card-bar {
       display: none; justify-content: space-between; align-items: center;
       background: rgba(37, 99, 235, 0.22); border: 1px solid rgba(96, 165, 250, 0.4);
@@ -86,13 +89,13 @@
   </style>
 </head>
 <body>
-  <!-- LAYAR SIAGA / SLIDESHOW PROMOSI -->
+  <!-- LAYAR SIAGA / SLIDESHOW PROMOSI KONTER HP -->
   <div id="idleScreen">
-    <div style="font-size:18px; font-weight:700; color:#34D399; margin-bottom:14px;" id="idleStoreTitle">GERAI RITEL MODERN</div>
+    <div style="font-size:18px; font-weight:800; letter-spacing:0.5px; color:#34D399; margin-bottom:14px;" id="idleStoreTitle">DANISH CELL — KONTER HP &amp; AKSESORIS</div>
     <div class="promo-slide-card">
-      <span class="promo-tag" id="slideBadge">PROMO SPESIAL HARI INI</span>
-      <h1 id="slideTitle" style="font-size: 42px; margin: 0 0 16px;">Selamat Datang di Gerai Kami</h1>
-      <p id="slideDesc" style="font-size: 20px; color: #CBD5E1; margin: 0;">Belanja hemat setiap hari dengan penawaran Tebus Murah (PWP) dan Harga Grosir!</p>
+      <span class="promo-tag" id="slideBadge">PROMO SPESIAL KONTER HARI INI</span>
+      <h1 id="slideTitle" style="font-size: 40px; margin: 0 0 16px;">Selamat Datang di DANISH CELL</h1>
+      <p id="slideDesc" style="font-size: 19px; color: #CBD5E1; margin: 0;">Pusat Smartphone Bergaransi Resmi, Aksesoris Original, Pulsa &amp; Paket Data All Operator dengan Harga Terbaik!</p>
     </div>
     <div style="margin-top: 24px; color: #94A3B8; font-size: 14px;" id="idleClock"></div>
   </div>
@@ -101,13 +104,13 @@
   <div id="activeScreen">
     <div class="card">
       <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
-        <h2 style="margin:0;" id="dispStoreName">Rincian Belanja Anda</h2>
+        <h2 style="margin:0;" id="dispStoreName">Rincian Belanja &amp; Garansi Anda</h2>
         <span style="color:var(--text-muted); font-size:14px; font-weight:700;" id="dispItemCount">0 Item</span>
       </div>
       <div class="item-list">
         <table>
           <thead>
-            <tr><th>Nama Barang</th><th class="num">Qty</th><th class="num">Harga</th><th class="num">Subtotal</th></tr>
+            <tr><th>Unit HP / Aksesoris / IMEI</th><th class="num">Qty</th><th class="num">Harga</th><th class="num">Subtotal</th></tr>
           </thead>
           <tbody id="dispCartBody"></tbody>
         </table>
@@ -117,10 +120,10 @@
 
     <div class="summary-panel">
       <div>
-        <!-- Info Member Aktif -->
+        <!-- Info Pelanggan VIP / Reseller Aktif -->
         <div id="dispMemberBar" class="member-card-bar">
           <div>
-            <small style="color:#93C5FD; display:block; font-size:11px;">MEMBER TERDAFTAR</small>
+            <small style="color:#93C5FD; display:block; font-size:11px;">PELANGGAN VIP / RESELLER</small>
             <strong id="dispMemberName">-</strong>
           </div>
           <span id="dispMemberPoints" style="background:#2563EB; padding:4px 10px; border-radius:8px; font-weight:800; font-size:13px;">0 Poin</span>
@@ -134,20 +137,22 @@
           <span>Total Hemat Promo</span>
           <strong id="dispDiscount">- Rp 0</strong>
         </div>
-        <div style="font-size:14px; color:#94A3B8; text-align:right;">TOTAL BELANJA</div>
+        <div style="font-size:14px; color:#94A3B8; text-align:right;">TOTAL PEMBAYARAN</div>
         <div class="big-total" id="dispGrandTotal">Rp 0</div>
       </div>
 
       <!-- Tampilan Kode QRIS Pembayaran -->
       <div id="qrisBox" class="qris-box">
         <div style="font-weight:800; font-size:16px; color:var(--royal-blue); margin-bottom:8px;">SCAN QRIS UNTUK MEMBAYAR</div>
-        <img id="qrisImage" src="" alt="QRIS Code" style="width:180px; height:180px; border:1px solid #E2E8F0; border-radius:12px;">
+        <div id="qrisQrContainer" style="display:flex; justify-content:center; align-items:center;">
+          <img id="qrisImage" src="" alt="QRIS Code" style="width:180px; height:180px; border:1px solid #E2E8F0; border-radius:12px;">
+        </div>
         <div style="font-weight:800; font-size:20px; margin-top:8px;" id="qrisNominal">Rp 0</div>
       </div>
 
       <!-- Tampilan Kembalian Setelah Pembayaran Selesai -->
       <div id="changeBox" class="change-box">
-        <div style="font-size:15px; font-weight:600;">TERIMA KASIH • KEMBALIAN ANDA</div>
+        <div style="font-size:15px; font-weight:600;">TERIMA KASIH • KEMBALIAN TUNAI</div>
         <div style="font-size:38px; font-weight:900; margin-top:4px;" id="dispChange">Rp 0</div>
       </div>
     </div>

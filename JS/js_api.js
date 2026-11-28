@@ -1,4 +1,4 @@
-// JS/js_api.js - Konfigurasi Endpoint Backend GAS, Auto-Sync & Keamanan Sesi
+// JS/js_api.js - Konfigurasi Endpoint Backend GAS, Auto-Sync & Keamanan Sesi (Konter HP Edition)
 const GAS_API_URL = 'https://script.google.com/macros/s/AKfycbzJHuYQa0tZSfV77QbuHyw7oaLrfIzTaPznYdsGL3khV1tWfuq-ximK6OVQ4FcOZRfC4w/exec';
 
 function readActiveSession() {
@@ -75,6 +75,54 @@ const ApiClient = {
     }
   },
 
+  // Baru: Tarik ulang Master Data tanpa menimpa status IMEI yang baru terjual di antrean offline
+  syncMasterData: async function(endpoint = 'pos/master-data') {
+    if (typeof LocalDB === 'undefined') return null;
+
+    // Pastikan antrean transaksi lokal dikirim dulu bila online
+    if (navigator.onLine) {
+      await this.syncQueue();
+    }
+
+    const data = await this.call(endpoint, {});
+    if (!data) return null;
+
+    await LocalDB.saveMasterData(
+      data.products || [],
+      data.promotions || [],
+      data.members || []
+    );
+
+    // Jika masih ada transaksi PENDING (misal gagal terkirim), pastikan IMEI di dalamnya tetap berstatus SOLD
+    const stillPending = await LocalDB.getPendingTransactions();
+    for (const trx of stillPending) {
+      if (Array.isArray(trx.items)) {
+        await LocalDB.markImeisSold(trx.items, trx.trx_id);
+      }
+    }
+
+    return data;
+  },
+
+  // Baru: Kirim pembaruan daftar IMEI unit HP dari modul Admin ke Server GAS & IndexedDB
+  syncProductImeis: async function(barcode, updatedImeisList) {
+    if (typeof LocalDB !== 'undefined') {
+      await LocalDB.updateProductImeis(barcode, updatedImeisList);
+    }
+
+    if (!navigator.onLine) {
+      if (typeof LocalDB !== 'undefined') {
+        await LocalDB.logAudit('OFFLINE_IMEI_UPDATE', { barcode, count: updatedImeisList.length });
+      }
+      return { offlineSaved: true };
+    }
+
+    return await this.call('pos/update-imeis', {
+      barcode: String(barcode).trim(),
+      imeis: updatedImeisList
+    });
+  },
+
   updateSyncBadge: function(state, pendingCount = 0) {
     const pill = document.getElementById('syncStatusPill');
     if (!pill) return;
@@ -121,16 +169,22 @@ const ApiClient = {
 
     this._isSyncing = true;
     try {
-      // 1. Sinkronkan Transaksi Penjualan / PPOB / Cash Out yang tertunda
+      // 1. Sinkronkan Transaksi Penjualan (termasuk detail IMEI unit HP) / PPOB / Cash Out yang tertunda
       if (pendingTrx.length > 0) {
         this.updateSyncBadge('SYNCING', pendingTrx.length);
         const res = await this.call('pos/sync-trx', { transactions: pendingTrx });
+
         if (res && Array.isArray(res.syncedIds) && res.syncedIds.length > 0) {
           await LocalDB.markTransactionsSynced(res.syncedIds);
         }
+
+        // Catat peringatan ke audit log jika server mendeteksi nomor IMEI terjual ganda saat offline
+        if (res && Array.isArray(res.imeiConflicts) && res.imeiConflicts.length > 0) {
+          await LocalDB.logAudit('IMEI_CONFLICT', res.imeiConflicts);
+        }
       }
 
-      // 2. Sinkronkan Log Audit Lokal (Perbaikan: gunakan log.log_id sesuai skema Dexie)
+      // 2. Sinkronkan Log Audit Lokal (menggunakan log.log_id sesuai skema Dexie)
       if (typeof db !== 'undefined' && db.audit_logs) {
         const pendingLogs = await db.audit_logs.where('sync_status').equals('PENDING').toArray();
         for (const log of pendingLogs) {

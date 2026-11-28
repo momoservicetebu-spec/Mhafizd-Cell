@@ -1,13 +1,12 @@
 /**
- * DANISH POS - KASIR TERMINAL ENGINE (V3.6 - COMPLETE UNIFIED & THERMAL ALIGNED)
- * - Auto-Sync Desain & Pengaturan Struk Admin (58mm / 80mm / A4 + DPP/PPN + Poin + Slip Pesanan)
- * - Kompatibel Penuh untuk Sesi Akun Owner maupun Akun Kasir
- * - Tabel Struk Presisi 48mm (Kertas 58mm) & 72mm (Kertas 80mm) Anti-Terpotong
- * - Etalase Cepat PROMO SPESIAL & FAST FOOD + QRIS Dinamis EMVCo & Gateway
+ * DANISH CELL POS - KASIR TERMINAL ENGINE (V4.0 - KONTER HP, IMEI & AKSESORIS)
+ * - Mendukung Scan IMEI / Serial Number / Barcode Unit HP & Aksesoris
+ * - Auto-Sync Desain & Pengaturan Struk Garansi Toko (58mm / 80mm / A4 + RawBT)
+ * - Harga Bertingkat (Pelanggan Umum, VIP, Reseller Tempo) + PPOB Pulsa & Jasa Servis
  */
 
 // =========================================================================
-// 1. STATE & KONFIGURASI GLOBAL
+// 1. STATE & KONFIGURASI GLOBAL KONTER HP
 // =========================================================================
 function getActiveSession() {
   try {
@@ -37,7 +36,7 @@ function getActiveSession() {
           user: {
             idUser: rawUser.idUser || rawUser.user_id || rawUser.userId || rawUser.username || 'KSR-01',
             username: rawUser.username || rawUser.nama || 'kasir',
-            nama: rawUser.nama || rawUser.name || rawUser.username || 'Kasir',
+            nama: rawUser.nama || rawUser.name || rawUser.username || 'Kasir Konter',
             role: rawUser.role || 'KASIR'
           },
           store: {
@@ -47,7 +46,7 @@ function getActiveSession() {
               rawStore.nama_toko ||
               rawStore.storeName ||
               parsed.namaToko ||
-              'Minimarket Pusat 01',
+              'DANISH CELL Pusat',
             alamat: rawStore.alamat || rawStore.address || ''
           }
         };
@@ -79,7 +78,7 @@ let CART = [];
 let PARKED_CARTS = [];
 let SELECTED_CUSTOMER = null;
 let CURRENT_CATEGORY = 'SEMUA';
-let SHOWCASE_TAB = 'PROMO'; // 'PROMO' | 'FASTFOOD'
+let SHOWCASE_TAB = 'PROMO'; // 'PROMO' | 'AKSESORIS' (kompatibel juga dengan 'FASTFOOD')
 let SELECTED_CART_INDEX = -1;
 let LAST_RECEIPT_OBJ = null;
 let RETURN_LOADED_TRX = null;
@@ -99,10 +98,10 @@ let CURRENCY_CONFIG = {
   }
 };
 
-// Desain Kustomisasi dari Admin (Sesuai Struktur Database)
+// Desain Kustomisasi dari Admin Konter
 let KASIR_DESIGN_CFG = {
   kodeToko: 'TK-001',
-  preset: 'Minimarket 1',
+  preset: 'Konter HP Modern',
   compScan: true,
   compActiveItem: true,
   compCatMenu: true,
@@ -112,18 +111,18 @@ let KASIR_DESIGN_CFG = {
   compHoldRecall: true,
   compSplit: true,
   compLogo: true,
-  accentColor: '#4004cd',
+  accentColor: '#1E3A8A',
   totalSize: '52px',
   strukPaperSize: '58mm',
   strukShowTaxDetail: true,
-  strukShowMemberPoint: false,
+  strukShowMemberPoint: true,
   strukPrintOrderSlip: false,
   labelModel: 'PRICE_TAG_2'
 };
 
-// Preferensi Perusahaan & Struk dari Admin
+// Preferensi Konter & Nota Garansi HP dari Admin
 let KASIR_COMPANY_PREFS = {
-  companyName: '',
+  companyName: 'DANISH CELL',
   companyAddress: '',
   companyPhone: '',
   logoBase64: '',
@@ -134,10 +133,10 @@ let KASIR_COMPANY_PREFS = {
   roundEnabled: true,
   roundMode: 'DOWN',
   roundStep: 100,
-  pointEarnStep: 10000,
+  pointEarnStep: 50000,
   pointRedeemVal: 100,
-  prefixStruk: 'TRX-',
-  receiptFooter: 'TERIMA KASIH\n# Barang yang sudah dibeli tidak dapat ditukar/dikembalikan'
+  prefixStruk: 'DC-',
+  receiptFooter: 'TERIMA KASIH TELAH BERBELANJA\n* Garansi toko 7 hari (segel utuh & bukan human error)\n* Nota & IMEI wajib dilampirkan saat klaim garansi'
 };
 
 // QRIS Hybrid State
@@ -175,8 +174,8 @@ function checkSessionSecurity() {
   }
 
   const storeCode = getStoreCode();
-  const storeName = activeSession.store?.namaToko || 'Minimarket Pusat 01';
-  const userName = activeSession.user?.nama || activeSession.user?.username || 'Kasir';
+  const storeName = activeSession.store?.namaToko || 'DANISH CELL Pusat';
+  const userName = activeSession.user?.nama || activeSession.user?.username || 'Kasir Konter';
 
   const hdrStore = document.getElementById('hdrStoreName');
   const hdrCashier = document.getElementById('hdrCashierInfo');
@@ -187,7 +186,7 @@ function checkSessionSecurity() {
 
 function logoutKasir() {
   if (CART.length > 0) {
-    if (!confirm('Masih ada item di keranjang aktif. Yakin ingin keluar dari kasir?')) return;
+    if (!confirm('Masih ada unit HP / item di keranjang aktif. Yakin ingin keluar dari kasir?')) return;
   }
   localStorage.removeItem('POS_SESSION');
   localStorage.removeItem('DANISH_POS_SESSION');
@@ -228,7 +227,7 @@ function exitPosScreen() {
 }
 
 // =========================================================================
-// 3. SINKRONISASI DESAIN & LOGO PERUSAHAAN DARI ADMIN (DATABASE)
+// 3. SINKRONISASI DESAIN & LOGO KONTER DARI ADMIN (DATABASE)
 // =========================================================================
 function normalizeLogoDataUrl(rawLogo) {
   if (!rawLogo || typeof rawLogo !== 'string') return '';
@@ -245,30 +244,26 @@ function normalizeLogoDataUrl(rawLogo) {
 
 function getDefaultBrandLogoSvg() {
   const activeSess = getActiveSession();
-  const brandTitle = (KASIR_COMPANY_PREFS.companyName || activeSess?.store?.namaToko || 'DANISH').toUpperCase();
-  const shortTitle = brandTitle.length > 14 ? 'DANISH' : brandTitle;
+  const brandTitle = (KASIR_COMPANY_PREFS.companyName || activeSess?.store?.namaToko || 'DANISH CELL').toUpperCase();
+  const shortTitle = brandTitle.length > 16 ? 'DANISH CELL' : brandTitle;
   return `
     <div style="display:flex; flex-direction:column; align-items:center; justify-content:center; width:100%; height:100%;">
-      <svg width="118" height="52" viewBox="0 0 140 60" xmlns="http://www.w3.org/2000/svg">
+      <svg width="118" height="50" viewBox="0 0 140 58" xmlns="http://www.w3.org/2000/svg">
         <defs>
-          <linearGradient id="cartGrad" x1="0" y1="0" x2="1" y2="1">
-            <stop offset="0%" stop-color="#2563EB"/>
+          <linearGradient id="phoneGrad" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stop-color="#1E3A8A"/>
             <stop offset="100%" stop-color="#10B981"/>
           </linearGradient>
         </defs>
-        <rect x="14" y="14" width="38" height="24" rx="5" fill="url(#cartGrad)"/>
-        <path d="M8 10 H15 L21 38 H50" stroke="#1E293B" stroke-width="3.2" fill="none" stroke-linecap="round"/>
-        <circle cx="24" cy="45" r="4" fill="#DC2626"/>
-        <circle cx="46" cy="45" r="4" fill="#D97706"/>
-        <g transform="translate(76, 8)">
-          <path d="M12 18 H38 V28 C38 36 31 41 25 41 C19 41 12 36 12 28 Z" fill="#92400E"/>
-          <path d="M38 20 H43 C46 20 46 28 43 28 H38" stroke="#92400E" stroke-width="3" fill="none"/>
-          <ellipse cx="25" cy="43" rx="18" ry="3.5" fill="#D97706"/>
-          <path d="M19 13 Q17 8 20 4 M25 13 Q23 8 26 4 M31 13 Q29 8 32 4" stroke="#D97706" stroke-width="2" fill="none" stroke-linecap="round"/>
-        </g>
+        <rect x="30" y="6" width="32" height="46" rx="6" fill="url(#phoneGrad)"/>
+        <rect x="34" y="12" width="24" height="32" rx="2" fill="#EFF6FF"/>
+        <circle cx="46" cy="48" r="2" fill="#FFFFFF"/>
+        <path d="M76 28 Q88 14 100 28" stroke="#10B981" stroke-width="3" fill="none" stroke-linecap="round"/>
+        <path d="M81 34 Q88 25 95 34" stroke="#2563EB" stroke-width="3" fill="none" stroke-linecap="round"/>
+        <circle cx="88" cy="40" r="3" fill="#1E3A8A"/>
       </svg>
       <div style="font-size:12px; font-weight:900; color:#1E293B; letter-spacing:0.6px; line-height:1.1;">${escapeHtml(shortTitle)}</div>
-      <div style="font-size:9px; font-weight:700; color:#D97706; letter-spacing:0.8px;">MART &amp; CAFE</div>
+      <div style="font-size:8.5px; font-weight:700; color:#059669; letter-spacing:0.7px;">HP • PULSA • AKSESORIS</div>
     </div>`;
 }
 
@@ -309,7 +304,7 @@ function normalizeAdminDesignPayload(raw, storeCode) {
   return {
     ...obj,
     kodeToko: obj.kodeToko || obj.kode_toko || storeCode,
-    preset: obj.preset || 'Minimarket 1',
+    preset: obj.preset || 'Konter HP Modern',
     compScan: obj.compScan !== undefined ? Boolean(obj.compScan) : obj.comp_scan !== false,
     compActiveItem: obj.compActiveItem !== undefined ? Boolean(obj.compActiveItem) : obj.comp_active_item !== false,
     compCatMenu: obj.compCatMenu !== undefined ? Boolean(obj.compCatMenu) : obj.comp_cat_menu !== false,
@@ -319,9 +314,9 @@ function normalizeAdminDesignPayload(raw, storeCode) {
     compHoldRecall: obj.compHoldRecall !== undefined ? Boolean(obj.compHoldRecall) : obj.comp_hold_recall !== false,
     compSplit: obj.compSplit !== undefined ? Boolean(obj.compSplit) : obj.comp_split !== false,
     compLogo: obj.compLogo !== undefined ? Boolean(obj.compLogo) : obj.comp_logo !== false,
-    accentColor: obj.accentColor || obj.accent_color || '#4004cd',
+    accentColor: obj.accentColor || obj.themeColor || obj.accent_color || '#1E3A8A',
     totalSize: obj.totalSize || obj.total_size || '52px',
-    strukPaperSize: obj.strukPaperSize || obj.struk_paper_size || obj.paperSize || '58mm',
+    strukPaperSize: obj.strukPaperSize || obj.paperWidth || obj.struk_paper_size || obj.paperSize || '58mm',
     strukShowTaxDetail:
       obj.strukShowTaxDetail !== undefined
         ? Boolean(obj.strukShowTaxDetail)
@@ -331,11 +326,12 @@ function normalizeAdminDesignPayload(raw, storeCode) {
     strukShowMemberPoint:
       obj.strukShowMemberPoint !== undefined
         ? Boolean(obj.strukShowMemberPoint)
-        : Boolean(obj.struk_show_member_point),
+        : true,
     strukPrintOrderSlip:
       obj.strukPrintOrderSlip !== undefined
         ? Boolean(obj.strukPrintOrderSlip)
         : Boolean(obj.struk_print_order_slip),
+    receiptFooterNote: obj.footerNote || obj.receiptFooterNote || '',
     labelModel: obj.labelModel || obj.label_model || 'PRICE_TAG_2'
   };
 }
@@ -355,24 +351,24 @@ function normalizeAdminPrefsPayload(raw, storeCode) {
 
   return {
     ...obj,
-    companyName: obj.companyName || obj.company_name || obj.namaToko || '',
-    companyAddress: obj.companyAddress || obj.company_address || obj.alamat || '',
-    companyPhone: obj.companyPhone || obj.company_phone || obj.telepon || '',
+    companyName: obj.companyName || obj.namaPerusahaan || obj.company_name || obj.namaToko || 'DANISH CELL',
+    companyAddress: obj.companyAddress || obj.alamat || obj.company_address || '',
+    companyPhone: obj.companyPhone || obj.telepon || obj.company_phone || '',
     logoBase64: obj.logoBase64 || obj.logo_base64 || '',
     logoUrl: obj.logoUrl || obj.logo_url || '',
     taxEnabled: obj.taxEnabled !== undefined ? Boolean(obj.taxEnabled) : Boolean(obj.tax_enabled),
-    taxPct: Number(obj.taxPct ?? obj.tax_pct ?? 11),
+    taxPct: Number(obj.taxPct ?? obj.ppnDefault ?? obj.tax_pct ?? 11),
     taxInclusive: obj.taxInclusive !== undefined ? Boolean(obj.taxInclusive) : obj.tax_inclusive !== false,
     roundEnabled: obj.roundEnabled !== undefined ? Boolean(obj.roundEnabled) : obj.round_enabled !== false,
     roundMode: obj.roundMode || obj.round_mode || 'DOWN',
     roundStep: Number(obj.roundStep ?? obj.round_step ?? 100),
-    pointEarnStep: Number(obj.pointEarnStep ?? obj.point_earn_step ?? 10000),
+    pointEarnStep: Number(obj.pointEarnStep ?? obj.poinNominal ?? obj.point_earn_step ?? 50000),
     pointRedeemVal: Number(obj.pointRedeemVal ?? obj.point_redeem_val ?? 100),
-    prefixStruk: obj.prefixStruk || obj.prefix_struk || 'TRX-',
+    prefixStruk: obj.prefixStruk || obj.prefix_struk || 'DC-',
     receiptFooter:
       obj.receiptFooter ||
       obj.receipt_footer ||
-      'TERIMA KASIH\n# Barang yang sudah dibeli tidak dapat ditukar/dikembalikan'
+      'TERIMA KASIH TELAH BERBELANJA\n* Garansi toko 7 hari (segel utuh & bukan human error)\n* Nota & IMEI wajib dilampirkan saat klaim garansi'
   };
 }
 
@@ -505,44 +501,65 @@ function formatMoney(amountIdr, forceIdr = false) {
     maximumFractionDigits: 2
   })}`;
 }
-
 // =========================================================================
-// 5. SINKRONISASI MASTER DATA POS & QRIS GATEWAY
+// 5. SINKRONISASI MASTER DATA KONTER HP & QRIS GATEWAY
 // =========================================================================
 function normalizeBackendProduct(raw) {
   return {
-    id: `${raw.sku_code || raw.sku || ''}_${raw.barcode || ''}_${raw.unit || 'PCS'}`,
+    id: `${raw.sku_code || raw.sku || ''}_${raw.barcode || ''}_${raw.unit || 'UNIT'}`,
     sku: raw.sku_code || raw.sku || '',
     barcode: raw.barcode || raw.sku_code || '',
-    nama: raw.name || raw.nama || 'Produk',
-    kategori: raw.category || raw.kategori || 'Umum',
-    satuan: raw.unit || raw.satuan || 'PCS',
+    nama: raw.name || raw.nama || 'Unit HP / Produk',
+    kategori: raw.category || raw.kategori || 'Smartphone Baru',
+    satuan: raw.unit || raw.satuan || 'UNIT',
     conversionQty: Number(raw.conversion_qty) || 1,
     hargaJual: Number(raw.price ?? raw.hargaJual ?? 0),
+    hargaMember: Number(raw.member_price ?? raw.hargaMember ?? raw.price ?? raw.hargaJual ?? 0),
+    hargaReseller: Number(raw.wholesale_price ?? raw.hargaTingkat3 ?? raw.member_price ?? raw.hargaMember ?? raw.price ?? raw.hargaJual ?? 0),
+    atribut: raw.atribut || raw.specs || '',
+    ukuran: raw.ukuran || raw.storage || '',
     stok: Number(raw.stock ?? raw.stok ?? 99),
     trackStock: raw.trackStock !== false,
     aktif: raw.is_active !== false,
     gambar: raw.imageUrl || raw.gambar || '',
-    isPromo: Boolean(raw.is_promo || raw.isPromo)
+    isPromo: Boolean(raw.is_promo || raw.isPromo),
+    isHighRisk: Boolean(raw.isHighRisk || raw.is_high_risk)
   };
 }
 
 function normalizeBackendMember(raw) {
   return {
     id: raw.member_id || raw.id || raw.card_code,
-    kode: raw.card_code || raw.member_id || '',
-    nama: raw.name || raw.nama || 'Member',
-    hp: raw.phone || raw.hp || '',
-    level: raw.price_level || 'UMUM',
+    kode: raw.card_code || raw.member_id || raw.noHp || '',
+    nama: raw.name || raw.nama || 'Pelanggan',
+    hp: raw.phone || raw.noHp || raw.hp || '',
+    level: raw.price_level || raw.level || 'REGULAR',
     discountPct: Number(raw.member_discount_pct) || 0,
     poin: Number(raw.points ?? raw.poin ?? 0),
-    creditLimit: Number(raw.credit_limit) || 0,
-    currentDebt: Number(raw.current_debt) || 0
+    creditLimit: Number(raw.credit_limit ?? raw.limitKredit ?? 0),
+    currentDebt: Number(raw.current_debt ?? raw.piutang ?? 0)
   };
 }
 
+function getEffectiveUnitPrice(prod) {
+  if (!prod) return 0;
+  const basePrice = Number(prod.hargaJual || 0);
+  if (!SELECTED_CUSTOMER) return basePrice;
+
+  const lvl = String(SELECTED_CUSTOMER.level || 'REGULAR').toUpperCase();
+  if (lvl === 'WHOLESALE' || lvl === 'RESELLER') {
+    const rPrice = Number(prod.hargaReseller || prod.hargaMember || 0);
+    return rPrice > 0 ? rPrice : basePrice;
+  }
+  if (lvl === 'VIP' || lvl === 'SILVER' || lvl === 'GOLD') {
+    const mPrice = Number(prod.hargaMember || 0);
+    return mPrice > 0 ? mPrice : basePrice;
+  }
+  return basePrice;
+}
+
 async function syncMasterNow() {
-  showToast('Menyinkronkan master data, promo & pengaturan cetak...', 'info');
+  showToast('Menyinkronkan katalog HP, IMEI, harga reseller & pengaturan nota...', 'info');
   await initKasirDesignConfig();
   await loadInitialPosData();
 }
@@ -587,7 +604,6 @@ async function loadInitialPosData() {
         PROMOTIONS = masterRes.promotions;
         localStorage.setItem('DANISH_PROMOS_' + storeCode, JSON.stringify(PROMOTIONS));
       }
-      // Fallback jika pos/sync-master ikut membawa design atau preferences dari database
       if (masterRes.design) {
         const normD = normalizeAdminDesignPayload(masterRes.design, storeCode);
         if (normD) {
@@ -616,9 +632,9 @@ async function loadInitialPosData() {
 
     renderCategoryQuickBar();
     renderShowcaseItems();
-    showToast(`Data siap (${PRODUCTS.length} produk aktif)`, 'success');
+    showToast(`Katalog konter siap (${PRODUCTS.length} unit/item aktif)`, 'success');
   } catch (err) {
-    console.warn('Mode Offline:', err);
+    console.warn('Mode Offline Konter:', err);
   }
 }
 
@@ -634,10 +650,10 @@ function renderCategoryQuickBar() {
   });
 
   if (cats.size === 1) {
-    cats.add('Minuman');
-    cats.add('Makanan');
-    cats.add('Fast Food');
-    cats.add('Umum');
+    cats.add('Smartphone Baru');
+    cats.add('HP Second');
+    cats.add('Aksesoris');
+    cats.add('Kartu Perdana & Voucher');
   }
 
   let html = '';
@@ -651,37 +667,40 @@ function renderCategoryQuickBar() {
 function filterByQuickCategory(cat) {
   CURRENT_CATEGORY = cat;
   renderCategoryQuickBar();
-  if (cat.toLowerCase().includes('food') || cat.toLowerCase().includes('makan')) {
-    switchShowcaseTab('FASTFOOD');
+  const cLower = cat.toLowerCase();
+  if (cLower.includes('aksesoris') || cLower.includes('charger') || cLower.includes('perdana') || cLower.includes('voucher')) {
+    switchShowcaseTab('AKSESORIS');
   }
   openSearchModal(cat === 'SEMUA' ? '' : cat);
 }
 
 // =========================================================================
-// 6. PANEL KIRI KERANJANG: ETALASE "PROMO SPESIAL" & "FAST FOOD"
+// 6. PANEL KIRI KERANJANG: ETALASE "PROMO SPESIAL" & "AKSESORIS / PULSA"
 // =========================================================================
 function switchShowcaseTab(tab) {
   SHOWCASE_TAB = tab;
   document.getElementById('btnTabPromoSpesial')?.classList.toggle('active', tab === 'PROMO');
-  document.getElementById('btnTabFastFood')?.classList.toggle('active', tab === 'FASTFOOD');
+  document.getElementById('btnTabFastFood')?.classList.toggle('active', tab === 'AKSESORIS' || tab === 'FASTFOOD');
   renderShowcaseItems();
 }
 
 function getShowcaseItemsList() {
-  if (SHOWCASE_TAB === 'FASTFOOD') {
-    const ffFromMaster = PRODUCTS.filter((p) => {
+  if (SHOWCASE_TAB === 'AKSESORIS' || SHOWCASE_TAB === 'FASTFOOD') {
+    const accFromMaster = PRODUCTS.filter((p) => {
       const text = `${p.kategori} ${p.nama}`.toLowerCase();
       return (
-        text.includes('fast') ||
-        text.includes('food') ||
-        text.includes('makan') ||
-        text.includes('ayam') ||
-        text.includes('burger') ||
-        text.includes('kopi') ||
-        text.includes('mie')
+        text.includes('aksesoris') ||
+        text.includes('charger') ||
+        text.includes('kabel') ||
+        text.includes('case') ||
+        text.includes('tempered') ||
+        text.includes('headset') ||
+        text.includes('perdana') ||
+        text.includes('voucher') ||
+        text.includes('kuota')
       );
     });
-    return ffFromMaster.slice(0, 12);
+    return accFromMaster.slice(0, 12);
   }
 
   const promoBarcodes = new Set((PROMOTIONS || []).map((pr) => String(pr.target_barcode || '')));
@@ -696,7 +715,7 @@ function renderShowcaseItems() {
   if (!grid) return;
 
   const items = getShowcaseItemsList();
-  const isFF = SHOWCASE_TAB === 'FASTFOOD';
+  const isAcc = SHOWCASE_TAB === 'AKSESORIS' || SHOWCASE_TAB === 'FASTFOOD';
 
   if (items.length === 0) {
     grid.style.display = 'flex';
@@ -704,7 +723,7 @@ function renderShowcaseItems() {
     grid.style.justifyContent = 'center';
     grid.innerHTML = `
       <div style="text-align:center; color:#64748B; font-size:12px; padding:16px;">
-        Belum ada produk kategori <strong>${isFF ? 'Fast Food / Makanan' : 'Promo'}</strong> di Admin.
+        Belum ada item kategori <strong>${isAcc ? 'Aksesoris / Perdana' : 'Unit Promo'}</strong> di katalog.
       </div>`;
     return;
   }
@@ -712,11 +731,14 @@ function renderShowcaseItems() {
   grid.style.display = 'grid';
   let html = '';
   items.forEach((item, idx) => {
-    const badgeLabel = item.badge || (isFF ? 'FAST FOOD' : 'PROMO');
-    const fallbackEmoji = item.emoji || (isFF ? '🍔' : '🏷️');
+    const isPhone = String(item.kategori || '').toLowerCase().includes('hp') || String(item.kategori || '').toLowerCase().includes('smartphone');
+    const badgeLabel = item.badge || (isAcc ? 'LARIS' : (isPhone ? 'UNIT HP' : 'PROMO'));
+    const fallbackEmoji = item.emoji || (isPhone ? '📱' : (isAcc ? '🔌' : '🏷️'));
+    const displayPrice = getEffectiveUnitPrice(item);
+
     html += `
       <div class="promo-quick-card" onclick="addShowcaseItemToCart(${idx})" title="Klik untuk tambah ${escapeHtml(item.nama)}">
-        <span class="promo-quick-badge ${isFF ? 'ff' : ''}">${escapeHtml(badgeLabel)}</span>
+        <span class="promo-quick-badge ${isAcc ? 'ff' : ''}">${escapeHtml(badgeLabel)}</span>
         <div class="promo-quick-thumb">
           ${
             item.gambar
@@ -725,7 +747,7 @@ function renderShowcaseItems() {
           }
         </div>
         <div class="promo-quick-title">${escapeHtml(item.nama)}</div>
-        <div class="promo-quick-price">Rp ${formatNumber(item.hargaJual)}</div>
+        <div class="promo-quick-price">Rp ${formatNumber(displayPrice)}</div>
       </div>`;
   });
 
@@ -741,7 +763,7 @@ function addShowcaseItemToCart(idx) {
 }
 
 // =========================================================================
-// 7. INPUT SCAN BARCODE, KERANJANG, PROMO OTOMATIS & KALKULASI
+// 7. INPUT SCAN IMEI / BARCODE, KERANJANG, PROMO OTOMATIS & KALKULASI
 // =========================================================================
 function bindBarcodeScannerInput() {
   const input = document.getElementById('barcodeInput');
@@ -765,14 +787,14 @@ function bindBarcodeScannerInput() {
     }
 
     const qLower = query.toLowerCase();
-    const exact = PRODUCTS.find(
-      (p) =>
-        String(p.barcode || '').toLowerCase() === qLower ||
-        String(p.sku || '').toLowerCase() === qLower
-    );
+    // Mendukung multi-IMEI / multi-barcode dipisah koma pada master produk
+    const exact = PRODUCTS.find((p) => {
+      const codes = String(p.barcode || '').split(',').map((c) => c.trim().toLowerCase());
+      return codes.includes(qLower) || String(p.sku || '').toLowerCase() === qLower;
+    });
 
     if (exact) {
-      addProductToCart(exact, qty);
+      addProductToCart(exact, qty, query);
       input.value = '';
       playBeepSound();
     } else {
@@ -781,37 +803,44 @@ function bindBarcodeScannerInput() {
   });
 }
 
-function addProductToCart(prod, qty = 1) {
+function addProductToCart(prod, qty = 1, scannedCode = '') {
   const maxStock = prod.trackStock !== false ? Number(prod.stok ?? 999999) : 999999;
-  const unitPrice = Number(prod.hargaJual || 0);
+  const unitPrice = prod.isCustom ? Number(prod.hargaJual || 0) : getEffectiveUnitPrice(prod);
+  const imeiNote = scannedCode && scannedCode.toLowerCase() !== String(prod.sku || '').toLowerCase()
+    ? scannedCode
+    : String(prod.barcode || prod.sku || '').split(',')[0].trim();
+
   const existingIdx = CART.findIndex((it) => String(it.id) === String(prod.id) && !it.isCustom);
 
   if (existingIdx > -1) {
     const nextQty = CART[existingIdx].qty + qty;
     if (nextQty > maxStock) {
-      showToast(`Stok tidak mencukupi (Maks: ${maxStock})`, 'warning');
+      showToast(`Stok unit/barang tidak mencukupi (Maks: ${maxStock})`, 'warning');
       return;
     }
     CART[existingIdx].qty = nextQty;
+    CART[existingIdx].harga = unitPrice;
     SELECTED_CART_INDEX = existingIdx;
   } else {
     if (qty > maxStock) {
-      showToast(`Stok tidak mencukupi (Maks: ${maxStock})`, 'warning');
+      showToast(`Stok unit/barang tidak mencukupi (Maks: ${maxStock})`, 'warning');
       return;
     }
     CART.push({
       id: prod.id,
       sku: prod.sku || prod.id,
-      barcode: prod.barcode || prod.sku || prod.id,
+      barcode: imeiNote,
       nama: prod.nama,
-      satuan: prod.satuan || 'PCS',
+      atribut: prod.atribut || '',
+      satuan: prod.satuan || 'UNIT',
       conversionQty: Number(prod.conversionQty) || 1,
       harga: unitPrice,
       qty: qty,
       discNominal: 0,
       trackStock: prod.trackStock !== false,
       maxStock: maxStock,
-      isCustom: Boolean(prod.isCustom)
+      isCustom: Boolean(prod.isCustom),
+      isHighRisk: Boolean(prod.isHighRisk)
     });
     SELECTED_CART_INDEX = CART.length - 1;
   }
@@ -824,6 +853,20 @@ function addProductToCart(prod, qty = 1) {
   if (activePriceEl) activePriceEl.textContent = formatNumber(unitPrice * qty);
 
   renderCartTable();
+  syncCustomerDisplay();
+}
+
+function recalculateCartMemberPrices() {
+  CART.forEach((item) => {
+    if (item.isCustom) return;
+    const masterProd = PRODUCTS.find((p) => String(p.id) === String(item.id));
+    if (masterProd) {
+      item.harga = getEffectiveUnitPrice(masterProd);
+    }
+  });
+  applyAutomaticPromotions();
+  renderCartTable();
+  renderShowcaseItems();
   syncCustomerDisplay();
 }
 
@@ -841,20 +884,22 @@ function applyAutomaticPromotions() {
     if (item.isCustom || item.manualDisc) return;
     const promo = PROMOTIONS.find(
       (pr) =>
-        String(pr.target_barcode) === String(item.barcode) &&
+        (String(pr.target_barcode) === String(item.barcode) || String(pr.target_barcode) === String(item.sku)) &&
         item.qty >= (Number(pr.min_qty) || 1) &&
         (!pr.start_date || today >= pr.start_date) &&
         (!pr.end_date || today <= pr.end_date)
     );
 
     if (promo) {
-      if (promo.promo_type === 'DISCOUNT') {
-        item.discNominal = Math.round((item.harga * item.qty * Number(promo.promo_price)) / 100);
-        appliedMessages.push(`Promo ${item.nama}: Diskon ${promo.promo_price}%`);
-      } else if (promo.promo_type === 'TIERED') {
-        const diff = Math.max(0, item.harga - Number(promo.promo_price));
+      if (promo.promo_type === 'DISCOUNT' || promo.tipe === 'DISKON_PERSEN') {
+        const pct = Number(promo.promo_price ?? promo.nilai ?? 0);
+        item.discNominal = Math.round((item.harga * item.qty * pct) / 100);
+        appliedMessages.push(`Promo ${item.nama}: Diskon ${pct}%`);
+      } else if (promo.promo_type === 'TIERED' || promo.tipe === 'HARGA_SPESIAL') {
+        const promoPrice = Number(promo.promo_price ?? promo.nilai ?? item.harga);
+        const diff = Math.max(0, item.harga - promoPrice);
         item.discNominal = diff * item.qty;
-        appliedMessages.push(`Harga Grosir/Promo ${item.nama} aktif!`);
+        appliedMessages.push(`Harga Spesial/Bundling ${item.nama} aktif!`);
       }
     }
   });
@@ -877,7 +922,7 @@ function adjustCartRowQty(idx, delta) {
     if (SELECTED_CART_INDEX >= CART.length) SELECTED_CART_INDEX = CART.length - 1;
   } else {
     if (CART[idx].trackStock && next > CART[idx].maxStock) {
-      showToast(`Batas stok maksimal (${CART[idx].maxStock})`, 'warning');
+      showToast(`Batas stok unit maksimal (${CART[idx].maxStock})`, 'warning');
       return;
     }
     CART[idx].qty = next;
@@ -890,7 +935,7 @@ function adjustCartRowQty(idx, delta) {
 
 function voidSelectedItem() {
   if (SELECTED_CART_INDEX < 0 || !CART[SELECTED_CART_INDEX]) {
-    showToast('Pilih baris barang yang akan dihapus terlebih dahulu', 'warning');
+    showToast('Pilih baris unit / barang yang akan dihapus terlebih dahulu', 'warning');
     return;
   }
   CART.splice(SELECTED_CART_INDEX, 1);
@@ -907,7 +952,7 @@ function clearCartWithPin() {
   const activeNameEl = document.getElementById('lblActiveItemName');
   const activePriceEl = document.getElementById('lblActiveItemPrice');
   const pwpBox = document.getElementById('pwpAlertBox');
-  if (activeNameEl) activeNameEl.textContent = '[Siap Scan Barang]';
+  if (activeNameEl) activeNameEl.textContent = '[Siap Scan IMEI / Barcode]';
   if (activePriceEl) activePriceEl.textContent = '0';
   if (pwpBox) pwpBox.textContent = '';
   renderCartTable();
@@ -936,7 +981,11 @@ function renderCartTable() {
     html += `
       <tr class="${isSel ? 'selected' : ''}" onclick="selectCartRow(${idx})">
         <td><strong>${it.qty}</strong> <small style="color:#64748B;">${escapeHtml(it.satuan)}</small></td>
-        <td><strong>${escapeHtml(it.nama)}</strong><br><small style="color:#64748B;">${escapeHtml(it.barcode)}</small></td>
+        <td>
+          <strong>${escapeHtml(it.nama)}</strong>
+          ${it.atribut ? `<span style="font-size:11px; color:#2563EB;"> (${escapeHtml(it.atribut)})</span>` : ''}
+          <br><small style="color:#64748B;">IMEI/BC: ${escapeHtml(it.barcode)}</small>
+        </td>
         <td class="num">${formatNumber(it.harga)}</td>
         <td class="num" style="color:#DC2626;">${it.discNominal > 0 ? '-' + formatNumber(it.discNominal) : '0'}</td>
         <td class="num"><strong>${formatNumber(lineTotal)}</strong></td>
@@ -950,20 +999,20 @@ function renderCartTable() {
   if (grandEl) grandEl.textContent = formatNumber(totals.grandTotal);
   if (subInfoEl) {
     const foreignNote = CURRENCY_CONFIG.activeCurrency !== 'IDR' ? ` | ≈ ${formatMoney(totals.grandTotal, false)}` : '';
-    subInfoEl.textContent = `(Subtotal: Rp ${formatNumber(totals.subtotal)} | Hemat: Rp ${formatNumber(totals.itemDisc)}${foreignNote})`;
+    const tierNote = SELECTED_CUSTOMER ? ` | Harga: ${SELECTED_CUSTOMER.level}` : '';
+    subInfoEl.textContent = `(Subtotal: Rp ${formatNumber(totals.subtotal)} | Hemat: Rp ${formatNumber(totals.itemDisc)}${tierNote}${foreignNote})`;
   }
 }
-
 // =========================================================================
-// 8. MODAL EDIT BARIS [F7], KATALOG [F2], MEMBER [F4], HOLD [F5/F3]
+// 8. MODAL EDIT BARIS [F7], KATALOG HP [F2], MEMBER/RESELLER [F4], HOLD [F5/F3]
 // =========================================================================
 function openEditItemModal() {
   if (SELECTED_CART_INDEX < 0 || !CART[SELECTED_CART_INDEX]) {
-    showToast('Pilih item di tabel belanja terlebih dahulu', 'warning');
+    showToast('Pilih baris unit HP / barang di tabel belanja terlebih dahulu', 'warning');
     return;
   }
   const item = CART[SELECTED_CART_INDEX];
-  document.getElementById('editItemTitle').textContent = item.nama;
+  document.getElementById('editItemTitle').textContent = `${item.nama} (IMEI/BC: ${item.barcode})`;
   document.getElementById('editItemQty').value = item.qty;
   document.getElementById('editItemDiscPct').value = 0;
   document.getElementById('editItemDiscRp').value = item.discNominal || 0;
@@ -1008,21 +1057,26 @@ function runLocalSearch() {
 
   const list = PRODUCTS.filter((p) => {
     if (!q) return true;
-    return `${p.nama} ${p.barcode} ${p.sku} ${p.kategori}`.toLowerCase().includes(q);
+    return `${p.nama} ${p.barcode} ${p.sku} ${p.kategori} ${p.atribut || ''}`.toLowerCase().includes(q);
   }).slice(0, 50);
 
   if (list.length === 0) {
-    tbody.innerHTML = '<tr><td colspan="3" style="text-align:center; padding:16px; color:#64748B;">Barang tidak ditemukan.</td></tr>';
+    tbody.innerHTML = '<tr><td colspan="3" style="text-align:center; padding:16px; color:#64748B;">Unit HP / IMEI / Aksesoris tidak ditemukan.</td></tr>';
     return;
   }
 
   let html = '';
   list.forEach((p) => {
+    const activePrice = getEffectiveUnitPrice(p);
     html += `
       <tr style="cursor:pointer;" onclick="selectProductFromSearch('${escapeHtml(String(p.id))}')">
-        <td>${escapeHtml(p.barcode)}</td>
-        <td><strong>${escapeHtml(p.nama)}</strong> <small style="color:#64748B;">(${escapeHtml(p.kategori)} • Stok: ${p.stok})</small></td>
-        <td class="num"><strong>Rp ${formatNumber(p.hargaJual)}</strong></td>
+        <td>${escapeHtml(String(p.barcode || p.sku).split(',')[0].trim())}</td>
+        <td>
+          <strong>${escapeHtml(p.nama)}</strong>
+          ${p.atribut ? `<span style="color:#2563EB; font-size:11px;"> [${escapeHtml(p.atribut)}]</span>` : ''}
+          <br><small style="color:#64748B;">${escapeHtml(p.kategori)} • Stok: ${p.stok} ${escapeHtml(p.satuan || 'UNIT')}</small>
+        </td>
+        <td class="num"><strong>Rp ${formatNumber(activePrice)}</strong></td>
       </tr>`;
   });
   tbody.innerHTML = html;
@@ -1055,7 +1109,7 @@ function runMemberSearch() {
   }).slice(0, 30);
 
   if (list.length === 0) {
-    tbody.innerHTML = '<tr><td colspan="4" style="text-align:center; padding:14px; color:#64748B;">Member tidak ditemukan.</td></tr>';
+    tbody.innerHTML = '<tr><td colspan="4" style="text-align:center; padding:14px; color:#64748B;">Pelanggan VIP / Reseller tidak ditemukan.</td></tr>';
     return;
   }
 
@@ -1065,7 +1119,7 @@ function runMemberSearch() {
       <tr style="cursor:pointer;" onclick="selectMemberById('${escapeHtml(String(c.id))}')">
         <td>${escapeHtml(c.kode)}</td>
         <td><strong>${escapeHtml(c.nama)}</strong><br><small>${escapeHtml(c.hp || '-')}</small></td>
-        <td>${escapeHtml(c.level || 'UMUM')}</td>
+        <td>${escapeHtml(c.level || 'REGULAR')}</td>
         <td class="num"><strong>${formatNumber(c.poin || 0)}</strong></td>
       </tr>`;
   });
@@ -1077,13 +1131,15 @@ function selectMemberById(id) {
   if (!cust) return;
   SELECTED_CUSTOMER = cust;
   updateActiveMemberUI();
+  recalculateCartMemberPrices();
   closeModals();
-  showToast(`Member dipilih: ${cust.nama}`, 'success');
+  showToast(`Pelanggan dipilih: ${cust.nama} (Tier Harga: ${cust.level})`, 'success');
 }
 
 function resetActiveMember() {
   SELECTED_CUSTOMER = null;
   updateActiveMemberUI();
+  recalculateCartMemberPrices();
 }
 
 function updateActiveMemberUI() {
@@ -1092,11 +1148,11 @@ function updateActiveMemberUI() {
   const resetBtn = document.getElementById('btnResetMember');
 
   if (SELECTED_CUSTOMER) {
-    if (nameEl) nameEl.textContent = `${SELECTED_CUSTOMER.nama} (${SELECTED_CUSTOMER.level || 'MEMBER'})`;
+    if (nameEl) nameEl.textContent = `${SELECTED_CUSTOMER.nama} (${SELECTED_CUSTOMER.level || 'VIP'})`;
     if (badgeEl) badgeEl.textContent = `${formatNumber(SELECTED_CUSTOMER.poin || 0)} Poin`;
     if (resetBtn) resetBtn.style.display = 'inline-block';
   } else {
-    if (nameEl) nameEl.textContent = 'Pelanggan Umum (UMUM)';
+    if (nameEl) nameEl.textContent = 'Pelanggan Umum (ECER)';
     if (badgeEl) badgeEl.textContent = '0 Poin';
     if (resetBtn) resetBtn.style.display = 'none';
   }
@@ -1105,9 +1161,9 @@ function updateActiveMemberUI() {
 async function quickRegisterMember() {
   const name = document.getElementById('newMbrName')?.value.trim();
   const phone = document.getElementById('newMbrPhone')?.value.trim();
-  const level = document.getElementById('newMbrLevel')?.value || 'SILVER';
+  const level = document.getElementById('newMbrLevel')?.value || 'VIP';
   if (!name || !phone) {
-    showToast('Nama dan No. HP member wajib diisi', 'error');
+    showToast('Nama dan No. HP/WA pelanggan wajib diisi', 'error');
     return;
   }
 
@@ -1124,8 +1180,9 @@ async function quickRegisterMember() {
   CUSTOMERS.unshift(newCust);
   SELECTED_CUSTOMER = newCust;
   updateActiveMemberUI();
+  recalculateCartMemberPrices();
   closeModals();
-  showToast('Member baru berhasil didaftarkan', 'success');
+  showToast('Pelanggan VIP / Reseller baru berhasil didaftarkan', 'success');
 
   try {
     await ApiClient.call('member/save', {
@@ -1141,7 +1198,7 @@ async function quickRegisterMember() {
 function handleHoldRecall(mode = 'HOLD') {
   if (mode === 'HOLD' && CART.length > 0) {
     const note = prompt(
-      'Masukkan catatan pembeli / nomor meja:',
+      'Masukkan catatan pembeli / antrean servis:',
       document.getElementById('kasirTableNumberInput')?.value || `Antrean #${PARKED_CARTS.length + 1}`
     );
     if (note === null) return;
@@ -1206,13 +1263,12 @@ function deleteParkedCart(idx) {
   localStorage.setItem('DANISH_PARKED_CARTS_' + getStoreCode(), JSON.stringify(PARKED_CARTS));
   handleHoldRecall('RECALL');
 }
-
 // =========================================================================
 // 9. MODAL PEMBAYARAN MULTI-CHANNEL (KOTAK 1-6) + QRIS DINAMIS EMVCo
 // =========================================================================
 function openCheckoutModal(defaultChannel = 'CASH') {
   if (CART.length === 0) {
-    showToast('Keranjang belanja masih kosong!', 'warning');
+    showToast('Keranjang unit HP / barang masih kosong!', 'warning');
     return;
   }
 
@@ -1430,6 +1486,14 @@ async function processFinalPayment() {
   const edcRef = document.getElementById('payEdcRef')?.value.trim() || '';
   const tempo = parseFloat(document.getElementById('payTempoInput')?.value) || 0;
 
+  if (tempo > 0 && SELECTED_CUSTOMER) {
+    const availCredit = Math.max(0, (SELECTED_CUSTOMER.creditLimit || 0) - (SELECTED_CUSTOMER.currentDebt || 0));
+    if (tempo > availCredit) {
+      showToast(`Nominal tempo melebihi sisa limit kredit reseller (Rp ${formatNumber(availCredit)})`, 'error');
+      return;
+    }
+  }
+
   const totalPaid = cash + qris + transfer + edc + tempo;
   if (totalPaid < summary.finalDue) {
     showToast(`Pembayaran kurang Rp ${formatNumber(summary.finalDue - totalPaid)}`, 'error');
@@ -1439,13 +1503,13 @@ async function processFinalPayment() {
   const activeSess = getActiveSession() || { user: {}, store: {} };
   const change = Math.max(0, totalPaid - summary.finalDue);
   const storeCode = getStoreCode();
-  const prefix = KASIR_COMPANY_PREFS.prefixStruk || 'TRX-';
+  const prefix = KASIR_COMPANY_PREFS.prefixStruk || 'DC-';
   const trxId = `${prefix}${storeCode}-${Date.now()}`;
   const shiftId = ACTIVE_SHIFT?.shiftId || `SHF-${storeCode}-DEFAULT`;
   const cashierId = activeSess.user?.idUser || activeSess.user?.username || 'KASIR';
   const timestamp = new Date().toISOString();
 
-  const earnStep = Number(KASIR_COMPANY_PREFS.pointEarnStep) || 10000;
+  const earnStep = Number(KASIR_COMPANY_PREFS.pointEarnStep) || 50000;
   const earnedPts = SELECTED_CUSTOMER && earnStep > 0 ? Math.floor(summary.finalDue / earnStep) : 0;
 
   const payments = [];
@@ -1453,13 +1517,13 @@ async function processFinalPayment() {
   if (qris > 0) payments.push({ method: qrisProv, amount: qris, ref: '' });
   if (transfer > 0) payments.push({ method: `TRANSFER_${bankProv}`, amount: transfer, ref: transferRef });
   if (edc > 0) payments.push({ method: `EDC_${edcType}`, amount: edc, ref: edcRef });
-  if (tempo > 0) payments.push({ method: 'TEMPO_MEMBER', amount: tempo, ref: SELECTED_CUSTOMER?.id || '' });
+  if (tempo > 0) payments.push({ method: 'TEMPO_RESELLER', amount: tempo, ref: SELECTED_CUSTOMER?.id || '' });
 
   const backendItems = CART.map((it) => ({
     barcode: it.barcode || it.sku,
     sku_code: it.sku,
     name: it.nama,
-    unit: it.satuan || 'PCS',
+    unit: it.satuan || 'UNIT',
     conversion_qty: Number(it.conversionQty) || 1,
     price: it.harga,
     qty: it.qty,
@@ -1488,7 +1552,7 @@ async function processFinalPayment() {
     points_redeemed: summary.redeemPts
   };
 
-  // Potong stok lokal
+  // Potong stok lokal unit HP & aksesoris
   CART.forEach((sold) => {
     const pIdx = PRODUCTS.findIndex((p) => String(p.id) === String(sold.id));
     if (pIdx > -1 && PRODUCTS[pIdx].trackStock !== false) {
@@ -1497,7 +1561,7 @@ async function processFinalPayment() {
   });
   localStorage.setItem('DANISH_PRODUCTS_' + storeCode, JSON.stringify(PRODUCTS));
 
-  // Update saldo poin & piutang member lokal
+  // Update saldo poin & piutang tempo reseller lokal
   if (SELECTED_CUSTOMER) {
     SELECTED_CUSTOMER.poin = Math.max(0, Number(SELECTED_CUSTOMER.poin || 0) - summary.redeemPts + earnedPts);
     if (tempo > 0) SELECTED_CUSTOMER.currentDebt = Number(SELECTED_CUSTOMER.currentDebt || 0) + tempo;
@@ -1509,9 +1573,10 @@ async function processFinalPayment() {
   LAST_RECEIPT_OBJ = {
     trxId,
     tanggal: timestamp,
-    namaToko: KASIR_COMPANY_PREFS.companyName || activeSess.store?.namaToko || 'DANISH POS',
+    namaToko: KASIR_COMPANY_PREFS.companyName || activeSess.store?.namaToko || 'DANISH CELL',
     kasirNama: activeSess.user?.nama || activeSess.user?.username || 'Kasir',
     customerName: SELECTED_CUSTOMER ? SELECTED_CUSTOMER.nama : '',
+    customerPhone: SELECTED_CUSTOMER ? SELECTED_CUSTOMER.hp : '',
     earnedPts,
     saldoPts: SELECTED_CUSTOMER ? SELECTED_CUSTOMER.poin : 0,
     items: JSON.parse(JSON.stringify(CART)),
@@ -1565,6 +1630,7 @@ function reprintLastReceipt() {
   }
   printThermalReceipt(LAST_RECEIPT_OBJ);
 }
+
 function getReceiptPrintConfig() {
   const storeCode = getStoreCode();
   let saved = { ...KASIR_DESIGN_CFG };
@@ -1651,6 +1717,7 @@ function applyDynamicPageSizeCss(paperMode) {
     }
   `;
 }
+
 function printThermalReceipt(trx) {
   const prefs = KASIR_COMPANY_PREFS;
   const printCfg = getReceiptPrintConfig();
@@ -1682,25 +1749,25 @@ function printThermalReceipt(trx) {
   const footerText =
     printCfg.customFooterNote ||
     prefs.receiptFooter ||
-    'TERIMA KASIH\n# Barang yang sudah dibeli tidak dapat ditukar/dikembalikan';
+    'TERIMA KASIH TELAH BERBELANJA\n* Garansi toko 7 hari (segel utuh & bukan human error)\n* Nota & IMEI wajib dilampirkan saat klaim garansi';
 
-const baseFont =
-  printCfg.paperMode === 'A4'
-    ? '12px'
-    : printCfg.paperMode === '80'
-    ? '11.5px'
-    : tpl === 'RENE_HEMAT_58'
-    ? '10px'
-    : '10.5px';
+  const baseFont =
+    printCfg.paperMode === 'A4'
+      ? '12px'
+      : printCfg.paperMode === '80'
+      ? '11.5px'
+      : tpl === 'RENE_HEMAT_58'
+      ? '10px'
+      : '10.5px';
 
-  // Render tabel item berdasarkan template yang dipilih
+  // Render tabel unit HP & aksesoris beserta IMEI/Serial Number untuk bukti garansi
   let rows = '';
   if (printCfg.paperMode === 'A4' || tpl === 'RENE_INVOICE_A4') {
     rows = `
       <table style="width:100%; border-collapse:collapse; font-size:11.5px; margin:6px 0;">
         <thead>
           <tr style="border-top:1px solid #000; border-bottom:1px solid #000;">
-            <th style="text-align:left; padding:4px 0;">Kts Nama Barang</th>
+            <th style="text-align:left; padding:4px 0;">Unit / Barang &amp; IMEI</th>
             <th style="text-align:right; padding:4px;">Harga</th>
             <th style="text-align:right; padding:4px;">Diskon</th>
             <th style="text-align:right; padding:4px 0;">Jumlah</th>
@@ -1709,9 +1776,10 @@ const baseFont =
         <tbody>
           ${trx.items.map((it) => {
             const sub = it.harga * it.qty - (it.discNominal || 0);
+            const imeiLine = it.barcode && it.barcode !== 'PPOB' ? `<br><small>IMEI/SN: ${escapeHtml(it.barcode)}</small>` : '';
             return `
               <tr style="border-bottom:1px dashed #ccc;">
-                <td style="padding:4px 0;">${it.qty} ${escapeHtml(it.nama)}</td>
+                <td style="padding:4px 0;">${it.qty}x ${escapeHtml(it.nama)}${imeiLine}</td>
                 <td style="text-align:right; padding:4px;">${formatNumber(it.harga)}</td>
                 <td style="text-align:right; padding:4px;">${it.discNominal > 0 ? '-' + formatNumber(it.discNominal) : '0'}</td>
                 <td style="text-align:right; padding:4px 0;">${formatNumber(sub)}</td>
@@ -1728,7 +1796,7 @@ const baseFont =
         </colgroup>
         <thead>
           <tr style="border-bottom:1px dashed #000;">
-            <th style="text-align:left; font-weight:bold; padding-bottom:2px;">Nama Barang</th>
+            <th style="text-align:left; font-weight:bold; padding-bottom:2px;">Unit / Barang</th>
             <th style="text-align:right; font-weight:bold; padding-bottom:2px;">Total</th>
           </tr>
         </thead>
@@ -1737,12 +1805,16 @@ const baseFont =
             const gross = it.harga * it.qty;
             const disc = Number(it.discNominal) || 0;
             const taxMark = printCfg.showTax && trx.pajak > 0 ? ' *' : '';
+            const imeiRow = it.barcode && it.barcode !== 'PPOB'
+              ? `<tr><td colspan="2" style="text-align:left; padding-left:4px; font-size:9px;">IMEI/SN: ${escapeHtml(it.barcode)}</td></tr>`
+              : '';
             return `
               <tr>
                 <td colspan="2" style="text-align:left; font-weight:bold; padding-top:2px;">${escapeHtml(it.nama)}</td>
               </tr>
+              ${imeiRow}
               <tr>
-                <td style="text-align:left; padding-left:4px;">${it.qty} ${escapeHtml(it.satuan || 'PCS')} x ${formatNumber(it.harga)}</td>
+                <td style="text-align:left; padding-left:4px;">${it.qty} ${escapeHtml(it.satuan || 'UNIT')} x ${formatNumber(it.harga)}</td>
                 <td style="text-align:right; white-space:nowrap;">${formatNumber(gross)}${taxMark}</td>
               </tr>
               ${disc > 0 ? `
@@ -1762,7 +1834,7 @@ const baseFont =
         </colgroup>
         <thead>
           <tr>
-            <th style="text-align:left; font-weight:bold; padding-bottom:2px;">Kts Nama Barang</th>
+            <th style="text-align:left; font-weight:bold; padding-bottom:2px;">Unit / Item</th>
             <th style="text-align:right; font-weight:bold; padding-bottom:2px;">Jumlah</th>
           </tr>
         </thead>
@@ -1770,9 +1842,10 @@ const baseFont =
           ${trx.items.map((it) => {
             const sub = it.harga * it.qty - (it.discNominal || 0);
             const taxMark = printCfg.showTax && trx.pajak > 0 ? ' *' : '';
+            const imeiTag = it.barcode && it.barcode !== 'PPOB' ? `<br><span style="font-size:8.5px;">IMEI: ${escapeHtml(it.barcode)}</span>` : '';
             return `
               <tr>
-                <td style="text-align:left; padding-right:3px;">${it.qty} ${escapeHtml(it.nama)}</td>
+                <td style="text-align:left; padding-right:3px;">${it.qty} ${escapeHtml(it.nama)}${imeiTag}</td>
                 <td style="text-align:right; white-space:nowrap;">${formatNumber(sub)}${taxMark}</td>
               </tr>`;
           }).join('')}
@@ -1783,20 +1856,21 @@ const baseFont =
   let html = `
     <div class="${paperClass}" style="font-family:'Courier New', Courier, monospace; font-size:${baseFont}; line-height:${tpl === 'RENE_HEMAT_58' ? '1.15' : '1.28'}; color:#000;">
       <div style="text-align:center; margin-bottom:4px;">
-        ${logoSrc ? `<img src="${logoSrc}" style="max-width:26mm; max-height:10mm; object-fit:contain; margin-bottom:2px; filter:contrast(180%) grayscale(100%);"><br>` : ''}        <strong style="font-size:${printCfg.paperMode === 'A4' ? '15px' : '11px'};">${escapeHtml(trx.namaToko)}</strong><br>
+        ${logoSrc ? `<img src="${logoSrc}" style="max-width:26mm; max-height:10mm; object-fit:contain; margin-bottom:2px; filter:contrast(180%) grayscale(100%);"><br>` : ''}
+        <strong style="font-size:${printCfg.paperMode === 'A4' ? '15px' : '11px'};">${escapeHtml(trx.namaToko)}</strong><br>
         ${prefs.companyAddress && tpl !== 'RENE_HEMAT_58' ? `<span style="font-size:9px;">${escapeHtml(prefs.companyAddress)}</span><br>` : ''}
-        ${prefs.companyPhone ? `<span style="font-size:9px;">Telp. ${escapeHtml(prefs.companyPhone)}</span>` : ''}
+        ${prefs.companyPhone ? `<span style="font-size:9px;">Telp/WA: ${escapeHtml(prefs.companyPhone)}</span>` : ''}
       </div>
 
-      ${tpl === 'RENE_RESTO_58' ? `<div style="text-align:center; font-weight:bold; border:1px solid #000; padding:2px; margin-bottom:4px;">MEJA: ${escapeHtml(tableNo || 'TAKE AWAY')}</div>` : ''}
+      ${tpl === 'RENE_RESTO_58' && tableNo ? `<div style="text-align:center; font-weight:bold; border:1px solid #000; padding:2px; margin-bottom:4px;">REF/CATATAN: ${escapeHtml(tableNo)}</div>` : ''}
 
       <div style="font-size:9px; border-top:1px dashed #000; border-bottom:1px dashed #000; padding:3px 0; margin-bottom:4px;">
         ${tpl === 'RENE_HEMAT_58'
           ? `<div>${escapeHtml(trx.trxId)} | ${tglFormatted}</div>`
-          : `<div>No# : ${escapeHtml(tableNo || trx.trxId)}</div>
-             <div>Kasir : ${escapeHtml(trx.kasirNama)}</div>
-             <div>Tanggal : ${tglFormatted}</div>`}
-        ${trx.customerName ? `<div>Member : ${escapeHtml(trx.customerName)}</div>` : ''}
+          : `<div>Nota : ${escapeHtml(tableNo || trx.trxId)}</div>
+             <div>Kasir: ${escapeHtml(trx.kasirNama)}</div>
+             <div>Tgl  : ${tglFormatted}</div>`}
+        ${trx.customerName ? `<div>Pembeli: ${escapeHtml(trx.customerName)}${trx.customerPhone ? ' (' + escapeHtml(trx.customerPhone) + ')' : ''}</div>` : ''}
       </div>
 
       <div style="border-bottom:1px dashed #000; padding-bottom:4px; margin-bottom:4px;">
@@ -1804,7 +1878,7 @@ const baseFont =
       </div>
 
       <div style="font-size:${baseFont};">
-        <div style="margin-bottom:2px;">Total barang dibeli ${totalQty}</div>
+        <div style="margin-bottom:2px;">Total item: ${totalQty}</div>
         <table style="width:100%; border-collapse:collapse; table-layout:fixed; font-size:${baseFont};">
           <colgroup>
             <col style="width:58%;">
@@ -1880,9 +1954,8 @@ const baseFont =
       <div style="text-align:center; font-size:9px; border-top:1px dashed #000; margin-top:5px; padding-top:4px; white-space:pre-line;">
         ${escapeHtml(footerText)}
       </div>
-           <div style="text-align:center; font-size:10px; margin-top:2mm; padding-bottom:1mm;">
-          ================================
-        </div>
+      <div style="text-align:center; font-size:10px; margin-top:2mm; padding-bottom:1mm;">
+        ================================
       </div>
     </div>`;
 
@@ -1890,10 +1963,10 @@ const baseFont =
     html += `
       <div class="${paperClass}" style="page-break-before:always; border-top:2px dashed #000; padding-top:6px; font-family:'Courier New', Courier, monospace; font-size:${baseFont};">
         <div style="text-align:center; font-weight:bold; border-bottom:1px dashed #000; padding-bottom:4px; margin-bottom:6px;">
-          SLIP PESANAN / DELIVERY<br>
+          SLIP PENGAMBILAN UNIT / SERVIS<br>
           <span style="font-size:9px;">${escapeHtml(tableNo || trx.trxId)} • ${tglFormatted}</span>
         </div>
-        ${trx.items.map((it) => `<div style="font-size:10.5px; margin-bottom:3px;"><strong>${it.qty}x</strong> ${escapeHtml(it.nama)}</div>`).join('')}
+        ${trx.items.map((it) => `<div style="font-size:10.5px; margin-bottom:3px;"><strong>${it.qty}x</strong> ${escapeHtml(it.nama)} ${it.barcode && it.barcode !== 'PPOB' ? `(${escapeHtml(it.barcode)})` : ''}</div>`).join('')}
         <div style="text-align:center; font-size:9px; margin-top:8mm; padding-bottom:4mm; letter-spacing:2px;">. . . . . . . . . .</div>
       </div>`;
   }
@@ -1907,7 +1980,7 @@ const baseFont =
   }
   area.innerHTML = html;
 
-const isMobileDevice = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
+  const isMobileDevice = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
 
   if (isMobileDevice) {
     const lineW = printCfg.paperMode === '80' ? 42 : 32;
@@ -1922,17 +1995,18 @@ const isMobileDevice = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
     let escText = '';
     escText += `${trx.namaToko}\n`;
     if (prefs.companyAddress) escText += `${prefs.companyAddress}\n`;
-    if (prefs.companyPhone) escText += `Telp: ${prefs.companyPhone}\n`;
+    if (prefs.companyPhone) escText += `Telp/WA: ${prefs.companyPhone}\n`;
     escText += sep;
-    escText += `No   : ${tableNo || trx.trxId}\n`;
+    escText += `Nota : ${tableNo || trx.trxId}\n`;
     escText += `Kasir: ${trx.kasirNama}\n`;
     escText += `Tgl  : ${tglFormatted}\n`;
-    if (trx.customerName) escText += `Mbr  : ${trx.customerName}\n`;
+    if (trx.customerName) escText += `Plg  : ${trx.customerName}\n`;
     escText += sep;
 
     trx.items.forEach((it) => {
       const sub = it.harga * it.qty - (it.discNominal || 0);
       escText += `${it.nama}\n`;
+      if (it.barcode && it.barcode !== 'PPOB') escText += `  IMEI/SN: ${it.barcode}\n`;
       escText += padLR(`  ${it.qty} x ${formatNumber(it.harga)}`, formatNumber(sub));
     });
 
@@ -1968,7 +2042,7 @@ function showMobileReceiptPreviewModal(receiptHtml, rawEscText) {
   modal.innerHTML = `
     <div class="modal-box" style="max-width:360px; padding:14px;">
       <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
-        <strong style="font-size:15px;">Struk Transaksi</strong>
+        <strong style="font-size:15px;">Nota Garansi &amp; Pembelian</strong>
         <button type="button" onclick="document.getElementById('mobileReceiptModal').classList.remove('active')" style="border:none; background:none; font-size:20px; cursor:pointer;">&times;</button>
       </div>
       <div style="background:#FFF; border:1px dashed #94A3B8; padding:10px; max-height:55vh; overflow-y:auto; margin-bottom:12px;">
@@ -1989,8 +2063,9 @@ function showMobileReceiptPreviewModal(receiptHtml, rawEscText) {
   `;
   modal.classList.add('active');
 }
+
 // =========================================================================
-// 10. PPOB, TARIK TUNAI, RETUR, CASH DROP, TUTUP SHIFT & CETAK LABEL
+// 10. PPOB PULSA/SERVIS, TARIK TUNAI, RETUR GARANSI, CASH DROP & TUTUP SHIFT
 // =========================================================================
 function openNonPhysicalModal() {
   document.getElementById('modal-non-physical')?.classList.add('active');
@@ -2003,11 +2078,11 @@ function switchNonPhysicalTab(tab) {
 }
 
 function addPpobToCart() {
-  const cat = document.getElementById('ppob-category')?.value || 'PPOB';
+  const cat = document.getElementById('ppob-category')?.value || 'PULSA/DATA';
   const target = document.getElementById('ppob-target')?.value.trim() || '-';
   const price = parseFloat(document.getElementById('ppob-price')?.value) || 0;
   if (price <= 0) {
-    showToast('Masukkan harga jual layanan PPOB', 'error');
+    showToast('Masukkan harga jual pulsa / paket data / jasa servis', 'error');
     return;
   }
   addProductToCart(
@@ -2031,7 +2106,7 @@ async function submitCashOutTransaction() {
   const fee = parseFloat(document.getElementById('cashout-fee')?.value) || 0;
   const ref = document.getElementById('cashout-ref')?.value.trim() || '';
   if (amount <= 0) {
-    showToast('Masukkan nominal tarik tunai', 'error');
+    showToast('Masukkan nominal tarik tunai / topup e-wallet', 'error');
     return;
   }
   const activeSess = getActiveSession();
@@ -2045,7 +2120,7 @@ async function submitCashOutTransaction() {
       referensi: ref
     });
   } catch (e) {}
-  showToast(`Tarik Tunai Rp ${formatNumber(amount)} (Admin Rp ${formatNumber(fee)}) dicatat`, 'success');
+  showToast(`Tarik Tunai / Topup Rp ${formatNumber(amount)} (Admin Rp ${formatNumber(fee)}) dicatat`, 'success');
   closeModals();
 }
 
@@ -2059,7 +2134,7 @@ function openReturnModal() {
 function searchTrxForReturn() {
   const trxId = (document.getElementById('returnSearchTrxId')?.value || '').trim();
   if (!trxId) {
-    showToast('Masukkan nomor struk terlebih dahulu', 'warning');
+    showToast('Masukkan nomor nota / kode transaksi terlebih dahulu', 'warning');
     return;
   }
   const key = 'DANISH_TRX_HISTORY_' + getStoreCode();
@@ -2067,17 +2142,17 @@ function searchTrxForReturn() {
   const found = list.find((t) => String(t.trxId).toLowerCase() === trxId.toLowerCase());
 
   if (!found) {
-    document.getElementById('returnTrxMeta').textContent = 'Struk tidak ditemukan di riwayat lokal perangkat ini.';
+    document.getElementById('returnTrxMeta').textContent = 'Nota garansi tidak ditemukan di riwayat lokal perangkat ini.';
     return;
   }
 
   RETURN_LOADED_TRX = found;
-  document.getElementById('returnTrxMeta').textContent = `Struk ${found.trxId} • Tgl: ${new Date(found.tanggal).toLocaleString('id-ID')} • Kasir: ${found.kasirNama}`;
+  document.getElementById('returnTrxMeta').textContent = `Nota ${found.trxId} • Tgl: ${new Date(found.tanggal).toLocaleString('id-ID')} • Kasir: ${found.kasirNama}`;
   document.getElementById('returnItemsBody').innerHTML = found.items
     .map(
       (it, idx) => `
     <tr>
-      <td>${escapeHtml(it.nama)}</td>
+      <td>${escapeHtml(it.nama)}<br><small style="color:#64748B;">IMEI/BC: ${escapeHtml(it.barcode || '-')}</small></td>
       <td class="num">Rp ${formatNumber(it.harga)}</td>
       <td class="num">${it.qty}</td>
       <td class="num"><input type="number" id="retQty_${idx}" min="0" max="${it.qty}" value="0" style="width:65px; margin:0; padding:4px;"></td>
@@ -2088,13 +2163,13 @@ function searchTrxForReturn() {
 
 async function submitSalesReturn() {
   if (!RETURN_LOADED_TRX) {
-    showToast('Cari dan muat nomor struk terlebih dahulu', 'warning');
+    showToast('Cari dan muat nomor nota terlebih dahulu', 'warning');
     return;
   }
-  const reason = document.getElementById('returnReason')?.value.trim() || 'Retur Pelanggan';
+  const reason = document.getElementById('returnReason')?.value.trim() || 'Retur / Klaim Garansi Toko';
   const spvPin = document.getElementById('returnSpvPin')?.value.trim() || '';
   if (!spvPin) {
-    showToast('PIN Supervisor wajib diisi untuk retur', 'error');
+    showToast('PIN Owner / Kepala Konter wajib diisi untuk retur', 'error');
     return;
   }
 
@@ -2105,7 +2180,7 @@ async function submitSalesReturn() {
   });
 
   if (returnedItems.length === 0) {
-    showToast('Masukkan minimal 1 Qty barang yang diretur', 'warning');
+    showToast('Masukkan minimal 1 Qty unit / item yang diretur', 'warning');
     return;
   }
 
@@ -2121,7 +2196,7 @@ async function submitSalesReturn() {
     });
   } catch (e) {}
 
-  showToast(`Retur ${returnedItems.length} item berhasil diproses`, 'success');
+  showToast(`Retur ${returnedItems.length} unit/item berhasil diproses`, 'success');
   closeModals();
 }
 
@@ -2133,7 +2208,7 @@ async function submitCashDrop() {
   const amt = parseFloat(document.getElementById('cashDropAmount')?.value) || 0;
   const pin = document.getElementById('cashDropSpvPin')?.value.trim() || '';
   if (amt <= 0 || !pin) {
-    showToast('Nominal Cash Drop dan PIN Supervisor wajib diisi', 'error');
+    showToast('Nominal Setoran Brankas dan PIN Owner/SPV wajib diisi', 'error');
     return;
   }
   const activeSess = getActiveSession();
@@ -2146,7 +2221,7 @@ async function submitCashDrop() {
       kasir: activeSess?.user?.username || ''
     });
   } catch (e) {}
-  showToast(`Cash Drop Rp ${formatNumber(amt)} dicatat ke brankas`, 'success');
+  showToast(`Setoran Brankas Rp ${formatNumber(amt)} dicatat`, 'success');
   closeModals();
 }
 
@@ -2158,7 +2233,7 @@ async function submitCloseShift() {
   const physicalCash = parseFloat(document.getElementById('closeShiftPhysicalCash')?.value) || 0;
   const spvPin = document.getElementById('closeShiftSpvPin')?.value.trim() || '';
   if (!spvPin) {
-    showToast('Masukkan PIN Supervisor untuk menutup shift', 'error');
+    showToast('Masukkan PIN Owner/SPV untuk menutup shift kasir konter', 'error');
     return;
   }
   const activeSess = getActiveSession();
@@ -2185,13 +2260,13 @@ function searchKasirLabelProducts() {
   const q = (document.getElementById('kasirLabelSearch')?.value || '').trim().toLowerCase();
   const tbody = document.getElementById('kasirLabelTableBody');
   if (!tbody) return;
-  const list = PRODUCTS.filter((p) => !q || `${p.nama} ${p.barcode}`.toLowerCase().includes(q)).slice(0, 25);
+  const list = PRODUCTS.filter((p) => !q || `${p.nama} ${p.barcode} ${p.sku}`.toLowerCase().includes(q)).slice(0, 25);
   tbody.innerHTML = list
     .map(
       (p, i) => `
     <tr>
       <td><input type="checkbox" id="lblChk_${i}" checked></td>
-      <td>${escapeHtml(p.nama)}<br><small style="color:#64748B;">${escapeHtml(p.barcode)}</small></td>
+      <td>${escapeHtml(p.nama)}<br><small style="color:#64748B;">IMEI/BC: ${escapeHtml(String(p.barcode || p.sku).split(',')[0].trim())}</small></td>
       <td class="num">Rp ${formatNumber(p.hargaJual)}</td>
       <td class="num"><input type="number" id="lblQty_${i}" value="1" min="1" style="width:60px; margin:0; padding:4px;"></td>
     </tr>`
@@ -2202,7 +2277,7 @@ function searchKasirLabelProducts() {
 function printKasirSelectedLabels() {
   const area = document.getElementById('thermalReceiptArea');
   const q = (document.getElementById('kasirLabelSearch')?.value || '').trim().toLowerCase();
-  const list = PRODUCTS.filter((p) => !q || `${p.nama} ${p.barcode}`.toLowerCase().includes(q)).slice(0, 25);
+  const list = PRODUCTS.filter((p) => !q || `${p.nama} ${p.barcode} ${p.sku}`.toLowerCase().includes(q)).slice(0, 25);
 
   let labelsHtml = '<div class="price-tag-grid">';
   list.forEach((p, i) => {
@@ -2214,7 +2289,7 @@ function printKasirSelectedLabels() {
           <div class="price-tag-card">
             <div class="pt-name">${escapeHtml(p.nama)}</div>
             <div class="pt-price">Rp ${formatNumber(p.hargaJual)}</div>
-            <div class="pt-meta"><span>${escapeHtml(p.barcode)}</span><span>${escapeHtml(p.satuan || 'PCS')}</span></div>
+            <div class="pt-meta"><span>${escapeHtml(String(p.barcode || p.sku).split(',')[0].trim())}</span><span>${escapeHtml(p.satuan || 'UNIT')}</span></div>
           </div>`;
       }
     }
@@ -2242,7 +2317,7 @@ function syncCustomerDisplay(qrisPayload = '', qrisAmount = 0) {
   const totals = getCartTotals();
   const payload = {
     updatedAt: Date.now(),
-    storeName: KASIR_COMPANY_PREFS.companyName || activeSess?.store?.namaToko || 'DANISH POS',
+    storeName: KASIR_COMPANY_PREFS.companyName || activeSess?.store?.namaToko || 'DANISH CELL',
     logoSrc: normalizeLogoDataUrl(KASIR_COMPANY_PREFS.logoBase64 || KASIR_COMPANY_PREFS.logoUrl || ''),
     items: CART,
     subtotal: totals.subtotal,
@@ -2472,7 +2547,6 @@ function switchGuideTab(tabName, btnEl) {
         min-height: 100vh !important;
       }
 
-      /* 1. Topbar Atas: Rapi & Bisa Digulir Horizontal Tanpa Terpotong */
       #reneTitleBar, .rene-titlebar, .pos-topbar {
         display: flex !important;
         flex-wrap: wrap !important;
@@ -2497,7 +2571,6 @@ function switchGuideTab(tabName, btnEl) {
         white-space: nowrap !important;
       }
 
-      /* 2. Kontainer Utama: Ubah Grid Desktop Menjadi Tumpukan Vertikal 1 Kolom */
       .rene-main-wrapper, .rene-container, .pos-container, .main-layout, .kasir-grid {
         display: flex !important;
         flex-direction: column !important;
@@ -2510,7 +2583,6 @@ function switchGuideTab(tabName, btnEl) {
         box-sizing: border-box !important;
       }
 
-      /* 3. Panel Kiri (Tombol F5, F3, F6, dll): Ubah Jadi Grid 3 Kolom Ringkas */
       .rene-left-sidebar, .rene-side-actions, .left-panel, .sidebar-buttons {
         display: grid !important;
         grid-template-columns: repeat(3, 1fr) !important;
@@ -2531,7 +2603,6 @@ function switchGuideTab(tabName, btnEl) {
         margin: 0 !important;
       }
 
-      /* 4. Area Kerja Tengah & Kanan: Lebar Penuh 100% */
       .rene-center-panel, .rene-right-panel, .center-panel, .right-panel, .cart-section {
         width: 100% !important;
         max-width: 100% !important;
@@ -2540,7 +2611,6 @@ function switchGuideTab(tabName, btnEl) {
         box-sizing: border-box !important;
       }
 
-      /* 5. Header Logo + Total Tagihan: Susun Rapi & Kecilkan Font Grand Total */
       .rene-top-summary, .summary-header, .header-box {
         display: flex !important;
         flex-direction: column !important;
@@ -2567,7 +2637,6 @@ function switchGuideTab(tabName, btnEl) {
         white-space: normal !important;
       }
 
-      /* 6. Input Scan Barcode & Bar Member: Lebar Penuh */
       #barcodeInput, #kasirTableNumberInput {
         width: 100% !important;
         font-size: 14px !important;
@@ -2581,7 +2650,6 @@ function switchGuideTab(tabName, btnEl) {
         box-sizing: border-box !important;
       }
 
-      /* 7. Bar Kategori Cepat: Scroll Horizontal Halus */
       #kasirCategoryQuickBar {
         display: flex !important;
         flex-wrap: nowrap !important;
@@ -2596,7 +2664,6 @@ function switchGuideTab(tabName, btnEl) {
         padding: 6px 12px !important;
       }
 
-      /* 8. Tabel Keranjang Belanja: Tampil Penuh & Bisa Digeser Jika Sempit */
       .rene-cart-wrapper, .cart-table-container, .table-responsive {
         width: 100% !important;
         max-height: 280px !important;
@@ -2609,7 +2676,6 @@ function switchGuideTab(tabName, btnEl) {
         font-size: 12px !important;
       }
 
-      /* 9. Etalase Promo Spesial & Fast Food: 2 Kolom Rapi */
       .rene-showcase-panel, .showcase-wrapper {
         width: 100% !important;
         order: 2 !important;
@@ -2621,7 +2687,6 @@ function switchGuideTab(tabName, btnEl) {
         overflow-y: auto !important;
       }
 
-      /* 10. Tombol BAYAR Utama & Modal di HP */
       .btn-checkout-main, .rene-pay-btn, button[onclick*="openCheckoutModal"] {
         width: 100% !important;
         min-height: 48px !important;
@@ -2640,7 +2705,6 @@ function switchGuideTab(tabName, btnEl) {
   document.head.appendChild(style);
 })();
 
-// Pastikan font Grand Total tidak membesar ke 52px saat dibuka di layar HP
 const _origApplyKasirDesignToDOM = applyKasirDesignToDOM;
 applyKasirDesignToDOM = function () {
   _origApplyKasirDesignToDOM();
@@ -2654,4 +2718,3 @@ window.addEventListener('resize', () => {
   if (!grandTotalEl) return;
   grandTotalEl.style.fontSize = window.innerWidth <= 900 ? '30px' : (KASIR_DESIGN_CFG.totalSize || '52px');
 });
-

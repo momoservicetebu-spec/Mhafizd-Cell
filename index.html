@@ -2,17 +2,21 @@
 <html lang="id">
 <head>
   <meta charset="UTF-8">
-  <title>Danish POS & SISv1.0</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>DANISH CELL POS &amp; SIS v1.0</title>
   <script>
-    const session = JSON.parse(localStorage.getItem('POS_SESSION') || 'null');
-    if (session && session.token) {
-      window.location.replace(session.user.role === 'Kasir' ? 'kasir.html' : 'admin.html');
+    const rawSession = localStorage.getItem('DANISH_POS_SESSION') || localStorage.getItem('POS_SESSION') || 'null';
+    const session = JSON.parse(rawSession);
+
+    if (session && (session.token || session.user)) {
+      const role = String(session.user?.role || session.role || '').toUpperCase();
+      window.location.replace(role === 'KASIR' ? 'kasir_konter.html' : 'admin_konter.html');
     } else {
-      window.location.replace('login.html');
+      window.location.replace('login_konter.html');
     }
   </script>
 </head>
 <body>
-  <p style="font-family:sans-serif; padding:20px;">Mengarahkan ke halaman login...</p>
+  <p style="font-family:sans-serif; padding:20px;">Mengarahkan ke sistem DANISH CELL POS...</p>
 </body>
 </html>

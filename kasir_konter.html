@@ -3,10 +3,11 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>DANISH POS Client - Terminal Kasir</title>
+  <title>DANISH CELL POS - Terminal Kasir Konter HP</title>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
   <link rel="stylesheet" href="CSS/css_global.css?v=100">
-  <link rel="stylesheet" href="CSS/css_thermal.css?v=100">  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="CSS/css_thermal.css?v=100">
+  <link rel="icon" href="data:,">
   <style>
     html, body {
       margin: 0; padding: 0; height: 100vh; width: 100vw; overflow: hidden;
@@ -119,7 +120,7 @@
       line-height: 1.05; font-variant-numeric: tabular-nums; letter-spacing: -1px;
     }
 
-    /* Baris Input Scan Kode Barang + No# Pesan / Meja + Info Kasir & Jam */
+    /* Baris Input Scan Kode Barang + No HP / IMEI + Info Kasir & Jam */
     .rene-input-strip {
       display: flex; gap: 8px; align-items: center; flex-wrap: wrap; flex-shrink: 0;
     }
@@ -130,7 +131,7 @@
     }
     .rene-scan-box:focus { border-color: #2563EB; background: #FEF08A; }
     .rene-table-box {
-      width: 155px; background: #FFFFFF; border: 1px solid #CBD5E1;
+      width: 175px; background: #FFFFFF; border: 1px solid #CBD5E1;
       border-radius: 8px; padding: 8px 10px; font-size: 12px; font-weight: 600;
     }
     .rene-cashier-stamp {
@@ -165,7 +166,7 @@
       background: #1E3A8A; color: #FFFFFF; border-color: #1E3A8A;
     }
 
-    /* SPLIT AREA TENGAH: KIRI (PROMO SPESIAL & FAST FOOD) + KANAN (TABEL BELANJA) */
+    /* SPLIT AREA TENGAH: KIRI (PROMO HP & AKSESORIS) + KANAN (TABEL BELANJA) */
     .rene-center-split {
       display: grid; grid-template-columns: 270px 1fr; gap: 10px;
       flex: 1; min-height: 0;
@@ -179,8 +180,8 @@
       padding: 6px; background: #F1F5F9; border-bottom: 1px solid #CBD5E1; flex-shrink: 0;
     }
     .rene-promo-tab-btn {
-      border: none; border-radius: 6px; padding: 6px 4px; font-size: 10.5px;
-      font-weight: 800; cursor: pointer; letter-spacing: 0.3px; transition: all 0.15s;
+      border: none; border-radius: 6px; padding: 6px 4px; font-size: 10px;
+      font-weight: 800; cursor: pointer; letter-spacing: 0.2px; transition: all 0.15s;
       opacity: 0.78;
     }
     .rene-promo-tab-btn.active {
@@ -265,57 +266,50 @@
     }
     .rene-pay-btn:hover { background: #059669; }
 
-    /* =====================================================================
-       PEWARNAAN KHUSUS MODAL PENYELESAIAN PEMBAYARAN (1 - 6)
-       ===================================================================== */
+    /* PEWARNAAN KHUSUS MODAL PENYELESAIAN PEMBAYARAN (1 - 6) */
     .pay-preset-cash { background: #10B981 !important; color: #FFFFFF !important; border: 1.5px solid #059669 !important; }
     .pay-preset-qris { background: #C4B5FD !important; color: #3B0764 !important; border: 1.5px solid #8B5CF6 !important; }
     .pay-preset-ewallet { background: #BAE6FD !important; color: #0C4A6E !important; border: 1.5px solid #0284C7 !important; }
     .pay-preset-transfer { background: #2563EB !important; color: #FFFFFF !important; border: 1.5px solid #1D4ED8 !important; }
     .pay-preset-edc { background: #F59E0B !important; color: #FFFFFF !important; border: 1.5px solid #D97706 !important; }
 
-    /* Kotak 1: Tunai Diterima (Hijau Lembut) */
     .pay-box-1-cash {
       background: #ECFDF5 !important; border: 1.5px solid #6EE7B7 !important;
       color: #065F46 !important; font-weight: 700 !important;
     }
     .pay-box-1-cash:focus { border-color: #10B981 !important; box-shadow: 0 0 0 3px rgba(16,185,129,0.18) !important; }
 
-    /* Kotak 2: QRIS / E-Wallet (Ungu Lembut) */
     .pay-box-2-qris {
       background: #F5F3FF !important; border: 1.5px solid #C4B5FD !important;
       color: #4C1D95 !important; font-weight: 700 !important;
     }
     .pay-box-2-qris:focus { border-color: #8B5CF6 !important; box-shadow: 0 0 0 3px rgba(139,92,246,0.18) !important; }
 
-    /* Kotak 3: Transfer Bank (Biru Lembut) */
     .pay-box-3-transfer {
       background: #EFF6FF !important; border: 1.5px solid #93C5FD !important;
       color: #1E3A8A !important; font-weight: 700 !important;
     }
     .pay-box-3-transfer:focus { border-color: #2563EB !important; box-shadow: 0 0 0 3px rgba(37,99,235,0.18) !important; }
 
-    /* Kotak 4: Ref / Nama Pengirim Transfer (Aksen Biru Cerah) */
     .pay-box-4-ref {
       background: #F8FAFC !important; border: 1.5px solid #BFDBFE !important;
       color: #1E293B !important; font-weight: 600 !important;
     }
     .pay-box-4-ref:focus { background: #EFF6FF !important; border-color: #3B82F6 !important; }
 
-    /* Kotak 5: Kartu EDC (Oranye / Amber Lembut) */
     .pay-box-5-edc {
       background: #FFFBEB !important; border: 1.5px solid #FCD34D !important;
       color: #92400E !important; font-weight: 700 !important;
     }
     .pay-box-5-edc:focus { border-color: #F59E0B !important; box-shadow: 0 0 0 3px rgba(245,158,11,0.18) !important; }
 
-    /* Kotak 6: No. Approval / Kode Voucher (Aksen Amber Cerah) */
     .pay-box-6-approval {
       background: #FFFDF7 !important; border: 1.5px solid #FDE68A !important;
       color: #1E293B !important; font-weight: 600 !important;
     }
     .pay-box-6-approval:focus { background: #FFFBEB !important; border-color: #F59E0B !important; }
-  :root {
+
+    :root {
       --emerald: #10B981;
       --royal-blue: #2563EB;
       --crimson: #DC2626;
@@ -324,232 +318,65 @@
       --text-muted: #64748B;
     }
 
-    /* Overlay & Kotak Modal */
     .modal-backdrop {
-      display: none;
-      position: fixed;
-      inset: 0;
-      background: rgba(15, 23, 42, 0.65);
-      z-index: 9000;
-      align-items: center;
-      justify-content: center;
-      padding: 16px;
+      display: none; position: fixed; inset: 0;
+      background: rgba(15, 23, 42, 0.65); z-index: 9000;
+      align-items: center; justify-content: center; padding: 16px;
     }
-    .modal-backdrop.active {
-      display: flex !important;
-    }
+    .modal-backdrop.active { display: flex !important; }
     .modal-box {
-      background: #FFFFFF;
-      border-radius: 14px;
-      padding: 20px 24px;
-      width: 100%;
-      max-height: 92vh;
-      overflow-y: auto;
-      box-shadow: 0 20px 40px rgba(15, 23, 42, 0.28);
-      border: 1px solid #E2E8F0;
+      background: #FFFFFF; border-radius: 14px; padding: 20px 24px;
+      width: 100%; max-height: 92vh; overflow-y: auto;
+      box-shadow: 0 20px 40px rgba(15, 23, 42, 0.28); border: 1px solid #E2E8F0;
     }
-    .modal-box input,
-    .modal-box select {
-      width: 100%;
-      padding: 9px 12px;
-      border-radius: 8px;
-      border: 1px solid #CBD5E1;
-      font-size: 13px;
-      margin-bottom: 10px;
-      box-sizing: border-box;
+    .modal-box input, .modal-box select {
+      width: 100%; padding: 9px 12px; border-radius: 8px;
+      border: 1px solid #CBD5E1; font-size: 13px; margin-bottom: 10px; box-sizing: border-box;
     }
-    .cart-table {
-      width: 100%;
-      border-collapse: collapse;
-      font-size: 13px;
-    }
+    .cart-table { width: 100%; border-collapse: collapse; font-size: 13px; }
     .cart-table th {
-      background: #F1F5F9;
-      padding: 8px 10px;
-      text-align: left;
-      font-size: 11px;
-      color: #475569;
-      border-bottom: 1px solid #CBD5E1;
+      background: #F1F5F9; padding: 8px 10px; text-align: left;
+      font-size: 11px; color: #475569; border-bottom: 1px solid #CBD5E1;
     }
-    .cart-table td {
-      padding: 8px 10px;
-      border-bottom: 1px solid #E2E8F0;
-    }
-    .cart-table tr:hover {
-      background: #F8FAFC;
-    }
-    .cart-table .num {
-      text-align: right;
-    }
+    .cart-table td { padding: 8px 10px; border-bottom: 1px solid #E2E8F0; }
+    .cart-table tr:hover { background: #F8FAFC; }
+    .cart-table .num { text-align: right; }
 
-    /* =====================================================================
-       TAMPILAN RESPONSIF KHUSUS HP / LAYAR SENTUH (<= 900PX)
-       ===================================================================== */
     @media screen and (max-width: 900px) {
       html, body {
-        height: auto !important;
-        min-height: 100vh !important;
-        width: 100% !important;
-        max-width: 100vw !important;
-        overflow-x: hidden !important;
-        overflow-y: auto !important;
+        height: auto !important; min-height: 100vh !important;
+        width: 100% !important; max-width: 100vw !important;
+        overflow-x: hidden !important; overflow-y: auto !important;
       }
-      .rene-shell {
-        height: auto !important;
-        min-height: 100vh !important;
-        display: block !important;
-      }
-
-      /* Header Biru Atas */
-      .rene-titlebar {
-        flex-direction: column !important;
-        align-items: flex-start !important;
-        gap: 6px !important;
-        padding: 8px 10px !important;
-      }
-      .rene-titlebar-actions {
-        width: 100% !important;
-        overflow-x: auto !important;
-        flex-wrap: nowrap !important;
-        padding-bottom: 4px !important;
-      }
-      .rene-top-pill, #hdrStoreName {
-        white-space: nowrap !important;
-        flex-shrink: 0 !important;
-      }
-
-      /* Workspace Utama */
-      .rene-workspace {
-        display: flex !important;
-        flex-direction: column !important;
-        padding: 8px !important;
-        gap: 8px !important;
-        height: auto !important;
-      }
-      .rene-main-area {
-        order: 1 !important;
-        width: 100% !important;
-        display: flex !important;
-        flex-direction: column !important;
-        gap: 8px !important;
-      }
-
-      /* PERBAIKAN KOTAK LOGO + SUB TOTAL (TIDAK LAGI KOSONG DI ATAS) */
-      .rene-hero-row {
-        display: grid !important;
-        grid-template-columns: 92px 1fr !important;
-        gap: 8px !important;
-        align-items: stretch !important;
-        width: 100% !important;
-        margin: 0 !important;
-      }
-      #reneLogoBox, .rene-logo-box {
-        width: 92px !important;
-        min-width: 92px !important;
-        max-width: 92px !important;
-        height: auto !important;
-        min-height: 76px !important;
-        padding: 4px !important;
-        margin: 0 !important;
-      }
-      #reneLogoBox img, #reneLogoBox svg {
-        max-width: 82px !important;
-        max-height: 62px !important;
-        object-fit: contain !important;
-      }
-      .rene-subtotal-box {
-        display: flex !important;
-        flex-direction: column !important;
-        justify-content: center !important;
-        padding: 8px 10px !important;
-        min-width: 0 !important;
-        width: 100% !important;
-        box-sizing: border-box !important;
-      }
-      .rene-subtotal-top {
-        flex-direction: column !important;
-        align-items: flex-end !important;
-        gap: 2px !important;
-        font-size: 10.5px !important;
-      }
-      #lblSubItemInfo {
-        margin-left: 0 !important;
-        display: block !important;
-      }
-      #lblGrandTotal, .rene-grand-total {
-        font-size: 28px !important;
-        line-height: 1.15 !important;
-        text-align: right !important;
-      }
-
-      /* Bar Input & Barang Aktif */
-      .rene-input-strip {
-        flex-direction: column !important;
-        gap: 6px !important;
-      }
-      .rene-scan-box, .rene-table-box, .rene-cashier-stamp {
-        width: 100% !important;
-        min-width: 0 !important;
-        box-sizing: border-box !important;
-      }
-      .rene-active-item-bar {
-        padding: 8px 10px !important;
-      }
+      .rene-shell { height: auto !important; min-height: 100vh !important; display: block !important; }
+      .rene-titlebar { flex-direction: column !important; align-items: flex-start !important; gap: 6px !important; padding: 8px 10px !important; }
+      .rene-titlebar-actions { width: 100% !important; overflow-x: auto !important; flex-wrap: nowrap !important; padding-bottom: 4px !important; }
+      .rene-top-pill, #hdrStoreName { white-space: nowrap !important; flex-shrink: 0 !important; }
+      .rene-workspace { display: flex !important; flex-direction: column !important; padding: 8px !important; gap: 8px !important; height: auto !important; }
+      .rene-main-area { order: 1 !important; width: 100% !important; display: flex !important; flex-direction: column !important; gap: 8px !important; }
+      .rene-hero-row { display: grid !important; grid-template-columns: 92px 1fr !important; gap: 8px !important; align-items: stretch !important; width: 100% !important; margin: 0 !important; }
+      #reneLogoBox, .rene-logo-box { width: 92px !important; min-width: 92px !important; max-width: 92px !important; height: auto !important; min-height: 76px !important; padding: 4px !important; margin: 0 !important; }
+      #reneLogoBox img, #reneLogoBox svg { max-width: 82px !important; max-height: 62px !important; object-fit: contain !important; }
+      .rene-subtotal-box { display: flex !important; flex-direction: column !important; justify-content: center !important; padding: 8px 10px !important; min-width: 0 !important; width: 100% !important; box-sizing: border-box !important; }
+      .rene-subtotal-top { flex-direction: column !important; align-items: flex-end !important; gap: 2px !important; font-size: 10.5px !important; }
+      #lblSubItemInfo { margin-left: 0 !important; display: block !important; }
+      #lblGrandTotal, .rene-grand-total { font-size: 28px !important; line-height: 1.15 !important; text-align: right !important; }
+      .rene-input-strip { flex-direction: column !important; gap: 6px !important; }
+      .rene-scan-box, .rene-table-box, .rene-cashier-stamp { width: 100% !important; min-width: 0 !important; box-sizing: border-box !important; }
+      .rene-active-item-bar { padding: 8px 10px !important; }
       .rene-active-item-name { font-size: 14px !important; }
       .rene-active-item-price { font-size: 16px !important; }
-
-      /* Keranjang & Etalase */
-      .rene-center-split {
-        display: flex !important;
-        flex-direction: column !important;
-        gap: 8px !important;
-      }
-      .rene-table-card {
-        order: 1 !important;
-        max-height: 260px !important;
-      }
+      .rene-center-split { display: flex !important; flex-direction: column !important; gap: 8px !important; }
+      .rene-table-card { order: 1 !important; max-height: 260px !important; }
       .rene-table-scroll { overflow-x: auto !important; }
-      .rene-table th, .rene-table td {
-        padding: 6px 8px !important;
-        font-size: 11.5px !important;
-      }
-      .rene-promo-showcase {
-        order: 2 !important;
-        max-height: 250px !important;
-      }
-
-      /* Member & Tombol Bayar */
-      .rene-bottom-bar {
-        flex-direction: column !important;
-        gap: 8px !important;
-      }
-      .rene-member-box {
-        min-width: 0 !important;
-        width: 100% !important;
-        box-sizing: border-box !important;
-      }
-      .rene-pay-btn {
-        width: 100% !important;
-        padding: 13px !important;
-      }
-
-      /* Panel Tombol Fungsi di Bawah */
-      .rene-left-rail {
-        order: 2 !important;
-        display: grid !important;
-        grid-template-columns: repeat(3, 1fr) !important;
-        gap: 6px !important;
-        height: auto !important;
-        padding-bottom: 20px !important;
-      }
-      #reneQuickMenuGroup, .rene-row-action-group {
-        display: contents !important;
-      }
-      .rene-left-rail button {
-        min-height: 42px !important;
-        font-size: 11px !important;
-        padding: 6px 4px !important;
-      }
+      .rene-table th, .rene-table td { padding: 6px 8px !important; font-size: 11.5px !important; }
+      .rene-promo-showcase { order: 2 !important; max-height: 250px !important; }
+      .rene-bottom-bar { flex-direction: column !important; gap: 8px !important; }
+      .rene-member-box { min-width: 0 !important; width: 100% !important; box-sizing: border-box !important; }
+      .rene-pay-btn { width: 100% !important; padding: 13px !important; }
+      .rene-left-rail { order: 2 !important; display: grid !important; grid-template-columns: repeat(3, 1fr) !important; gap: 6px !important; height: auto !important; padding-bottom: 20px !important; }
+      #reneQuickMenuGroup, .rene-row-action-group { display: contents !important; }
+      .rene-left-rail button { min-height: 42px !important; font-size: 11px !important; padding: 6px 4px !important; }
     }
   </style>
 </head>
@@ -558,43 +385,43 @@
     <!-- TITLE BAR ATAS -->
     <header class="rene-titlebar" id="reneTitleBar">
       <div style="display:flex; align-items:center; gap:10px;">
-        <span>DANISH POS Client</span>
+        <span>DANISH CELL POS</span>
         <span id="syncStatusPill" class="status-pill status-online" style="padding:2px 10px; font-size:11px;">● ONLINE &amp; SYNCED</span>
       </div>
       <div class="rene-titlebar-actions">
-        <button class="rene-top-pill" onclick="openUserGuideModal()" style="background:#10B981; border-color:#6EE7B7; color:#FFFFFF;">📖 Panduan (F1)</button>
+        <button class="rene-top-pill" onclick="openUserGuideModal()" style="background:#10B981; border-color:#6EE7B7; color:#FFFFFF;">📖 Panduan Konter (F1)</button>
         <button class="rene-top-pill" onclick="togglePosFullscreen()">Layar Penuh</button>
-        <button class="rene-top-pill" onclick="syncMasterNow()">Sync Master</button>
-        <button class="rene-top-pill" onclick="openKasirLabelModal()">Cetak Label</button>
-        <button class="rene-top-pill" onclick="openCustomerDisplay()">Layar Pelanggan</button>
+        <button class="rene-top-pill" onclick="syncMasterNow()">Sync Stok HP</button>
+        <button class="rene-top-pill" onclick="openKasirLabelModal()">Cetak Label IMEI</button>
+        <button class="rene-top-pill" onclick="openCustomerDisplay()">Layar Pembeli</button>
         <button class="rene-top-pill" onclick="openCloseShiftModal()" style="background:#DC2626; border-color:#FCA5A5;">Tutup Shift</button>
         <button class="rene-top-pill" onclick="exitPosScreen()" style="background:#0F172A; border-color:#475569;">Keluar</button>
-        <span id="hdrStoreName" style="margin-left:6px;">Minimarket Pusat 01 (TK-001)</span>
+        <span id="hdrStoreName" style="margin-left:6px;">Konter HP Pusat 01 (TK-001)</span>
       </div>
     </header>
 
     <!-- WORKSPACE UTAMA -->
     <div class="rene-workspace">
-     <!-- PANEL KIRI: TOMBOL FUNGSI, MENU TAMBAHAN & AKSI BARIS -->
+      <!-- PANEL KIRI: TOMBOL FUNGSI, MENU TAMBAHAN & AKSI BARIS -->
       <aside class="rene-left-rail">
         <button id="btnReneHold" class="rene-dark-btn" onclick="handleHoldRecall('HOLD')">F5 Tunda</button>
         <button id="btnReneRecall" class="rene-dark-btn" onclick="handleHoldRecall('RECALL')">F3 Panggil</button>
-        <button class="rene-dark-btn" onclick="reprintLastReceipt()">F6 Cetak Struk</button>
-        <button id="btnReneSplit" class="rene-split-btn" onclick="openCheckoutModal('QRIS')">Split Bill / QRIS</button>
+        <button class="rene-dark-btn" onclick="reprintLastReceipt()">F6 Cetak Nota</button>
+        <button id="btnReneSplit" class="rene-split-btn" onclick="openCheckoutModal('QRIS')">Split Bayar / QRIS</button>
 
-        <button class="rene-dark-btn" onclick="openCashDropModal()">F11 Cash Drop</button>
-        <button id="btnReneClear" class="rene-clear-btn" onclick="clearCartWithPin()">F12 Clear</button>
+        <button class="rene-dark-btn" onclick="openCashDropModal()">F11 Setor Brankas</button>
+        <button id="btnReneClear" class="rene-clear-btn" onclick="clearCartWithPin()">F12 Kosongkan</button>
 
         <div id="reneQuickMenuGroup" style="display:flex; flex-direction:column; gap:6px; flex:4;">
-          <button class="rene-quick-orange" onclick="openNonPhysicalModal()">PPOB / Pulsa<br>(Alt+1)</button>
-          <button class="rene-quick-orange" onclick="openReturnModal()">Retur Struk<br>(Alt+2)</button>
+          <button class="rene-quick-orange" onclick="openNonPhysicalModal()">Pulsa &amp; Kuota<br>(Alt+1)</button>
+          <button class="rene-quick-orange" onclick="openReturnModal()">Retur / Garansi<br>(Alt+2)</button>
           <button class="rene-quick-orange" onclick="manualKickDrawer()">Buka Laci<br>(Alt+3)</button>
-          <button class="rene-quick-orange" onclick="openSearchModal()">Katalog Barang<br>(F2)</button>
+          <button class="rene-quick-orange" onclick="openSearchModal()">Stok HP &amp; Aksesoris<br>(F2)</button>
         </div>
 
         <div class="rene-row-action-group" style="display:flex; flex-direction:column; gap:6px; flex:2; border-top:1px dashed #CBD5E1; padding-top:6px;">
           <button class="rene-edit-qty-btn" onclick="openEditItemModal()">Ubah Qty / Diskon<br>(F7)</button>
-          <button class="rene-void-row-btn" onclick="voidSelectedItem()">Hapus Baris<br>(F8)</button>
+          <button class="rene-void-row-btn" onclick="voidSelectedItem()">Hapus Item<br>(F8)</button>
         </div>
       </aside>
 
@@ -602,12 +429,10 @@
       <main class="rene-main-area">
         <!-- BARIS 1: LOGO + SUB TOTAL BESAR -->
         <div class="rene-hero-row">
-          <div id="reneLogoBox" class="rene-logo-box">
-            <!-- Otomatis diisi Logo dari Admin atau Logo Brand Default -->
-          </div>
+          <div id="reneLogoBox" class="rene-logo-box"></div>
           <div class="rene-subtotal-box">
             <div class="rene-subtotal-top">
-              <span>Sub Total <small id="lblSubItemInfo" style="color:#94A3B8; margin-left:8px;">(Subtotal: Rp 0 | Hemat: Rp 0)</small></span>
+              <span>Total Belanja <small id="lblSubItemInfo" style="color:#94A3B8; margin-left:8px;">(Subtotal: Rp 0 | Hemat: Rp 0)</small></span>
               <span id="hdrShiftId" style="background:#F1F5F9; padding:2px 8px; border-radius:6px; color:#334155;">Shift: -</span>
             </div>
             <div class="rene-grand-total" id="lblGrandTotal">0</div>
@@ -615,30 +440,31 @@
           </div>
         </div>
 
-        <!-- BARIS 2: INPUT KODE / SCAN BARANG + NO MEJA + KASIR & JAM -->
+        <!-- BARIS 2: INPUT SCAN IMEI / BARCODE + NO HP PELANGGAN + KASIR & JAM -->
         <div class="rene-input-strip">
-          <input type="text" id="barcodeInput" class="rene-scan-box" placeholder="< Kode/Cari Barang >  (Scan Barcode atau ketik 3*barcode lalu Enter)" autofocus autocomplete="off">
-          <input type="text" id="kasirTableNumberInput" class="rene-table-box" placeholder="No# Pesan / Meja" autocomplete="off" readonly onfocus="this.removeAttribute('readonly')">          <div class="rene-cashier-stamp">
+          <input type="text" id="barcodeInput" class="rene-scan-box" placeholder="< Scan IMEI / Barcode / Cari HP & Aksesoris > (atau 2*kode lalu Enter)" autofocus autocomplete="off">
+          <input type="text" id="kasirTableNumberInput" class="rene-table-box" placeholder="No. HP Pelanggan / IMEI" autocomplete="off" readonly onfocus="this.removeAttribute('readonly')">
+          <div class="rene-cashier-stamp">
             <strong id="hdrCashierInfo">[Nama Kasir]</strong> &nbsp;<span id="hdrClock">00:00:00</span>
           </div>
         </div>
 
         <!-- BARIS 3: TAMPILAN AKTIF BARANG -->
         <div id="reneActiveItemBar" class="rene-active-item-bar">
-          <div class="rene-active-item-name" id="lblActiveItemName">[Siap Scan Barang]</div>
+          <div class="rene-active-item-name" id="lblActiveItemName">[Siap Scan IMEI / Barcode]</div>
           <div class="rene-active-item-price" id="lblActiveItemPrice">0</div>
         </div>
 
         <!-- BARIS 4: MENU KATEGORI BARANG -->
         <div id="kasirCategoryQuickBar" class="rene-cat-strip"></div>
 
-        <!-- BARIS 5: PANEL KIRI (PROMO SPESIAL & FAST FOOD) + TABEL DAFTAR BELANJA -->
+        <!-- BARIS 5: PANEL KIRI (PROMO HP & PAKET DATA) + TABEL DAFTAR BELANJA -->
         <div class="rene-center-split">
-          <!-- KIRI: ETALASE CEPAT PROMO SPESIAL & FAST FOOD -->
+          <!-- KIRI: ETALASE CEPAT PROMO HP & PAKET DATA -->
           <section class="rene-promo-showcase" id="promoFastFoodShowcase">
             <div class="rene-promo-tabs">
-              <button type="button" id="btnTabPromoSpesial" class="rene-promo-tab-btn tab-promo-red active" onclick="switchShowcaseTab('PROMO')">PROMO SPESIAL</button>
-              <button type="button" id="btnTabFastFood" class="rene-promo-tab-btn tab-fastfood-orange" onclick="switchShowcaseTab('FASTFOOD')">FAST FOOD</button>
+              <button type="button" id="btnTabPromoSpesial" class="rene-promo-tab-btn tab-promo-red active" onclick="switchShowcaseTab('PROMO')">PROMO HP &amp; AKSESORIS</button>
+              <button type="button" id="btnTabFastFood" class="rene-promo-tab-btn tab-fastfood-orange" onclick="switchShowcaseTab('FASTFOOD')">PAKET DATA &amp; VOUCHER</button>
             </div>
             <div id="showcaseCardsGrid" class="rene-promo-cards-grid"></div>
           </section>
@@ -649,11 +475,11 @@
               <table class="rene-table">
                 <thead>
                   <tr>
-                    <th style="width:70px;">KTS</th>
-                    <th>NAMA BARANG</th>
+                    <th style="width:70px;">QTY</th>
+                    <th>NAMA ITEM / TIPE HP / IMEI</th>
                     <th class="num" style="width:130px;">@ HARGA</th>
                     <th class="num" style="width:120px;">DISKON</th>
-                    <th class="num" style="width:140px;">TOTAL</th>
+                    <th class="num" style="width:140px;">SUBTOTAL</th>
                   </tr>
                 </thead>
                 <tbody id="cartTableBody"></tbody>
@@ -661,8 +487,8 @@
             </div>
             <div class="rene-table-footer-tools">
               <button class="rene-mini-tag" style="background:#FEF3C7; color:#B45309;" onclick="openEditItemModal()">F7 Ubah Qty / Diskon</button>
-              <button class="rene-mini-tag" style="background:#FEE2E2; color:#DC2626;" onclick="voidSelectedItem()">F8 Hapus Baris</button>
-              <span style="font-size:11px; color:#64748B; margin-left:auto;">Gunakan panah Atas/Bawah untuk pilih baris, tombol <strong>+</strong> / <strong>-</strong> untuk ubah Qty cepat</span>
+              <button class="rene-mini-tag" style="background:#FEE2E2; color:#DC2626;" onclick="voidSelectedItem()">F8 Hapus Item</button>
+              <span style="font-size:11px; color:#64748B; margin-left:auto;">Gunakan panah Atas/Bawah pilih item, tombol <strong>+</strong> / <strong>-</strong> untuk ubah Qty cepat</span>
             </div>
           </div>
         </div>
@@ -670,35 +496,35 @@
         <!-- BARIS 6: ID/CARI PELANGGAN (F4) & TOMBOL BAYAR (F9) -->
         <div class="rene-bottom-bar">
           <div id="activeMemberBar" class="rene-member-box" onclick="openMemberModal()">
-            <span style="color:#64748B; font-weight:600;">&lt; ID/Cari Pelanggan &gt; (F4):</span>
-            <strong id="lblActiveMemberName" style="color:#0F172A;">Pelanggan Umum (UMUM)</strong>
+            <span style="color:#64748B; font-weight:600;">&lt; Cari Pelanggan / Konter &gt; (F4):</span>
+            <strong id="lblActiveMemberName" style="color:#0F172A;">Pembeli Umum (UMUM)</strong>
             <span id="lblActiveMemberBadge" style="background:#EFF6FF; color:#1D4ED8; padding:2px 7px; border-radius:6px; font-size:11px; font-weight:700;">0 Poin</span>
             <button type="button" onclick="event.stopPropagation(); resetActiveMember();" id="btnResetMember" style="display:none; background:none; border:none; color:#DC2626; font-weight:700; cursor:pointer; font-size:11px;">&times;</button>
           </div>
 
-          <button class="rene-pay-btn" onclick="openCheckoutModal('CASH')">BAYAR (F9)</button>
+          <button class="rene-pay-btn" onclick="openCheckoutModal('CASH')">BAYAR &amp; CETAK NOTA (F9)</button>
         </div>
       </main>
     </div>
   </div>
 
-  <!-- MODAL PEMBAYARAN LENGKAP MULTI-CHANNEL (DENGAN KODE WARNA 1 - 6) -->
+  <!-- MODAL PEMBAYARAN LENGKAP MULTI-CHANNEL -->
   <div id="checkoutModal" class="modal-backdrop">
     <div class="modal-box" style="max-width:560px;">
       <div style="display:flex; justify-content:space-between; align-items:center;">
-        <h3 style="margin:0;">Penyelesaian Pembayaran</h3>
-        <span id="checkoutMemberTag" style="font-size:12px; background:#EFF6FF; color:#1D4ED8; padding:4px 8px; border-radius:6px; font-weight:700;">Pelanggan Umum (0 Poin)</span>
+        <h3 style="margin:0;">Penyelesaian Pembayaran Konter</h3>
+        <span id="checkoutMemberTag" style="font-size:12px; background:#EFF6FF; color:#1D4ED8; padding:4px 8px; border-radius:6px; font-weight:700;">Pembeli Umum (0 Poin)</span>
       </div>
 
       <div style="display:flex; justify-content:space-between; align-items:baseline; margin:10px 0;">
-        <span style="font-size:13px; color:var(--text-muted);">Tagihan Akhir:</span>
+        <span style="font-size:13px; color:var(--text-muted);">Total Tagihan:</span>
         <div style="font-size:28px; font-weight:800; color:var(--emerald);" id="modalTotalDue">Rp 0</div>
       </div>
 
       <!-- Diskon & Poin -->
       <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px; background:#F8FAFC; padding:10px; border-radius:10px; border:1px solid var(--border); margin-bottom:8px;">
         <div>
-          <label style="font-size:12px; font-weight:600; display:block; margin-bottom:4px;">Diskon Faktur (Rp)</label>
+          <label style="font-size:12px; font-weight:600; display:block; margin-bottom:4px;">Potongan Harga Nota (Rp)</label>
           <input type="number" id="payInvoiceDiscount" value="0" min="0" oninput="calcChange()" style="margin-bottom:0;">
         </div>
         <div>
@@ -710,14 +536,14 @@
       <!-- Opsi PPN & Pembulatan -->
       <div style="display:flex; justify-content:space-between; align-items:center; font-size:12px; margin-bottom:8px; padding:6px 10px; background:#F1F5F9; border-radius:8px;">
         <label style="display:flex; align-items:center; gap:6px; cursor:pointer; font-weight:600;">
-          <input type="checkbox" id="payIncludePpn" onchange="calcChange()" style="width:auto; margin:0;"> Tambah PPN 11% (Exclusive)
+          <input type="checkbox" id="payIncludePpn" onchange="calcChange()" style="width:auto; margin:0;"> Tambah PPN 11% (Unit PKP)
         </label>
         <label style="display:flex; align-items:center; gap:6px; cursor:pointer; font-weight:600;">
           <input type="checkbox" id="payAutoRound" checked onchange="calcChange()" style="width:auto; margin:0;"> Bulatkan Rp 100
         </label>
       </div>
 
-      <!-- Preset Cepat Metode Bayar (Warna Senada dengan Input 1 - 6) -->
+      <!-- Preset Cepat Metode Bayar -->
       <div style="display:grid; grid-template-columns:repeat(5, 1fr); gap:5px; margin-bottom:10px;">
         <button type="button" class="pay-preset-cash" onclick="selectFullPaymentPreset('CASH')" style="padding:7px 4px; border-radius:8px; font-weight:700; font-size:11px; cursor:pointer;">Tunai Pas</button>
         <button type="button" class="pay-preset-qris" onclick="selectFullPaymentPreset('QRIS')" style="padding:7px 4px; border-radius:8px; font-weight:700; font-size:11px; cursor:pointer;">QRIS</button>
@@ -749,7 +575,7 @@
               <option value="OVO">OVO</option>
               <option value="GOPAY">GoPay</option>
               <option value="SHOPEEPAY">ShopeePay</option>
-              <option value="PAYLATER">QRIS PayLater</option>
+              <option value="PAYLATER">Kredivo / Akulaku / PayLater</option>
             </select>
           </div>
           <input type="number" id="payQrisInput" class="pay-box-2-qris" placeholder="0" oninput="calcChange()" style="margin-bottom:0;">
@@ -778,28 +604,28 @@
         </div>
       </div>
 
-      <!-- Baris 3: [5] Kartu Debit/Kredit EDC & [6] Voucher -->
+      <!-- Baris 3: [5] Kartu Debit/Kredit EDC & [6] Leasing / Voucher -->
       <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-bottom:8px;">
         <div>
           <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px;">
-            <label style="font-size:12px; font-weight:700; color:#B45309;">Kartu EDC (Rp)</label>
+            <label style="font-size:12px; font-weight:700; color:#B45309;">Kartu EDC / Kredit HP (Rp)</label>
             <select id="payEdcType" style="width:auto; padding:2px 6px; font-size:11px; margin:0; border-radius:6px; border:1px solid #FCD34D; background:#FFFBEB; color:#92400E; font-weight:700;">
               <option value="DEBIT">Kartu Debit</option>
-              <option value="KREDIT">Kartu Kredit</option>
-              <option value="VOUCHER">Voucher Belanja</option>
+              <option value="KREDIT">Kartu Kredit / Cicilan</option>
+              <option value="VOUCHER">Voucher / Trade-In HP</option>
             </select>
           </div>
           <input type="number" id="payEdcInput" class="pay-box-5-edc" placeholder="0" oninput="calcChange()" style="margin-bottom:0;">
         </div>
         <div>
-          <label style="font-size:12px; font-weight:700; color:#92400E; display:block; margin-bottom:4px;">No. Approval / Kode Voucher</label>
-          <input type="text" id="payEdcRef" class="pay-box-6-approval" placeholder="Contoh: 482910" style="margin-bottom:0;">
+          <label style="font-size:12px; font-weight:700; color:#92400E; display:block; margin-bottom:4px;">No. Approval / Kontrak Kredit</label>
+          <input type="text" id="payEdcRef" class="pay-box-6-approval" placeholder="Contoh: 482910 / HomeCredit" style="margin-bottom:0;">
         </div>
       </div>
 
-      <!-- Baris Kredit / Tempo Member -->
+      <!-- Baris Kredit / Tempo Konter -->
       <div id="tempoPaymentRow" style="display:none; margin-bottom:8px;">
-        <label style="font-size:12px; font-weight:600; display:block; margin-bottom:4px; color:#B45309;">Kredit / Tempo Member (Sisa Limit: <span id="availCreditLbl">Rp 0</span>)</label>
+        <label style="font-size:12px; font-weight:600; display:block; margin-bottom:4px; color:#B45309;">Piutang / Tempo Reseller (Sisa Limit: <span id="availCreditLbl">Rp 0</span>)</label>
         <input type="number" id="payTempoInput" value="0" min="0" oninput="calcChange()" style="margin-bottom:0; border-color:#F59E0B;">
       </div>
 
@@ -810,32 +636,32 @@
 
       <div style="display:flex; gap:10px;">
         <button onclick="closeModals()" style="flex:1; padding:12px; border-radius:10px; border:1px solid var(--border); cursor:pointer; font-weight:700;">Batal</button>
-        <button onclick="processFinalPayment()" style="flex:2; padding:12px; border-radius:10px; border:none; background:var(--emerald); color:#fff; font-weight:700; cursor:pointer;">Selesaikan &amp; Cetak Struk</button>
+        <button onclick="processFinalPayment()" style="flex:2; padding:12px; border-radius:10px; border:none; background:var(--emerald); color:#fff; font-weight:700; cursor:pointer;">Selesaikan &amp; Cetak Nota</button>
       </div>
     </div>
   </div>
 
-  <!-- MODAL PENCARIAN & DAFTAR MEMBER [F4] -->
+  <!-- MODAL PENCARIAN & DAFTAR MEMBER / RESELLER [F4] -->
   <div id="memberModal" class="modal-backdrop">
     <div class="modal-box" style="max-width:580px;">
-      <h3 style="margin-top:0;">Pilih Pelanggan / Member (RENE CRM)</h3>
-      <input type="text" id="memberSearchInput" placeholder="Cari nama member, nomor HP, atau kode kartu..." oninput="runMemberSearch()">
+      <h3 style="margin-top:0;">Pilih Pelanggan / Reseller Konter</h3>
+      <input type="text" id="memberSearchInput" placeholder="Cari nama pelanggan, No. HP, atau kode member..." oninput="runMemberSearch()">
       <div style="max-height:220px; overflow-y:auto; border:1px solid var(--border); border-radius:10px; margin-bottom:14px;">
         <table class="cart-table">
-          <thead><tr><th>Kode</th><th>Nama Member</th><th>Level</th><th class="num">Poin</th></tr></thead>
+          <thead><tr><th>Kode</th><th>Nama Pelanggan</th><th>Kategori</th><th class="num">Poin</th></tr></thead>
           <tbody id="memberResultBody"></tbody>
         </table>
       </div>
 
       <details style="background:#F8FAFC; padding:10px; border-radius:10px; border:1px solid var(--border); margin-bottom:12px;">
-        <summary style="cursor:pointer; font-weight:700; font-size:13px; color:#1D4ED8;">+ Daftar Member Baru Cepat</summary>
+        <summary style="cursor:pointer; font-weight:700; font-size:13px; color:#1D4ED8;">+ Daftar Pelanggan / Reseller Baru Cepat</summary>
         <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:10px;">
-          <input type="text" id="newMbrName" placeholder="Nama Pelanggan" style="margin-bottom:0;">
-          <input type="text" id="newMbrPhone" placeholder="No. HP (Jadi Kode Kartu)" style="margin-bottom:0;">
+          <input type="text" id="newMbrName" placeholder="Nama Pelanggan / Nama Konter" style="margin-bottom:0;">
+          <input type="text" id="newMbrPhone" placeholder="No. HP / WA (Jadi ID Member)" style="margin-bottom:0;">
           <select id="newMbrLevel" style="padding:10px; border-radius:8px; border:1px solid var(--border);">
-            <option value="SILVER">Level: SILVER (Diskon 2%)</option>
-            <option value="GOLD">Level: GOLD (Diskon 5%)</option>
-            <option value="GROSIR">Level: GROSIR</option>
+            <option value="SILVER">Member Reguler (Diskon 2%)</option>
+            <option value="GOLD">Member VIP (Diskon 5%)</option>
+            <option value="GROSIR">Reseller / Konter (Harga Grosir)</option>
           </select>
           <button onclick="quickRegisterMember()" style="padding:10px; border-radius:8px; border:none; background:var(--royal-blue); color:#fff; font-weight:700; cursor:pointer;">Simpan &amp; Pilih</button>
         </div>
@@ -848,11 +674,11 @@
   <!-- MODAL PENCARIAN BARANG LOKAL [F2] -->
   <div id="searchModal" class="modal-backdrop">
     <div class="modal-box" style="max-width:600px;">
-      <h3 style="margin-top:0;">Pencarian Katalog Lokal (&lt; 50ms)</h3>
-      <input type="text" id="localSearchInput" placeholder="Ketik nama barang atau barcode..." oninput="runLocalSearch()">
+      <h3 style="margin-top:0;">Pencarian Stok HP, Aksesoris &amp; Voucher</h3>
+      <input type="text" id="localSearchInput" placeholder="Ketik tipe HP, aksesoris, barcode, atau IMEI..." oninput="runLocalSearch()">
       <div style="max-height:280px; overflow-y:auto; border:1px solid var(--border); border-radius:10px;">
         <table class="cart-table">
-          <thead><tr><th>Barcode</th><th>Nama Barang</th><th class="num">Harga</th></tr></thead>
+          <thead><tr><th>Kode / IMEI</th><th>Nama HP / Aksesoris</th><th class="num">Harga</th></tr></thead>
           <tbody id="searchResultBody"></tbody>
         </table>
       </div>
@@ -863,20 +689,20 @@
   <!-- MODAL UBAH QTY & DISKON PER BARIS [F7] -->
   <div id="editItemModal" class="modal-backdrop">
     <div class="modal-box" style="max-width:420px;">
-      <h3 style="margin-top:0;">Ubah Qty &amp; Diskon Item Terpilih [F7]</h3>
+      <h3 style="margin-top:0;">Ubah Qty &amp; Diskon Item [F7]</h3>
       <div id="editItemTitle" style="font-weight:700; color:#1D4ED8; margin-bottom:12px;">-</div>
 
       <label style="font-size:12px; font-weight:600;">Jumlah (Qty)</label>
       <input type="number" id="editItemQty" min="1" value="1">
 
-      <label style="font-size:12px; font-weight:600;">Diskon Baris (% Persen) — Opsional</label>
+      <label style="font-size:12px; font-weight:600;">Diskon Item (% Persen) — Opsional</label>
       <input type="number" id="editItemDiscPct" min="0" max="100" value="0" placeholder="Contoh: 10">
 
-      <label style="font-size:12px; font-weight:600;">Diskon Baris (Rp Nominal) — Opsional</label>
-      <input type="number" id="editItemDiscRp" min="0" value="0" placeholder="Contoh: 2000">
+      <label style="font-size:12px; font-weight:600;">Potongan Harga (Rp Nominal) — Opsional</label>
+      <input type="number" id="editItemDiscRp" min="0" value="0" placeholder="Contoh: 50000">
 
-      <label style="font-size:12px; font-weight:600; color:#DC2626;">PIN Supervisor (Wajib jika memberi diskon manual)</label>
-      <input type="password" id="editItemPin" placeholder="Masukkan PIN Supervisor">
+      <label style="font-size:12px; font-weight:600; color:#DC2626;">PIN Kepala Konter (Wajib jika memberi diskon manual)</label>
+      <input type="password" id="editItemPin" placeholder="Masukkan PIN Kepala Konter">
 
       <div style="display:flex; gap:10px; margin-top:8px;">
         <button onclick="closeModals()" style="flex:1; padding:10px; border-radius:10px; border:1px solid var(--border); cursor:pointer;">Batal</button>
@@ -885,13 +711,13 @@
     </div>
   </div>
 
-  <!-- MODAL RETUR PENJUALAN BERBASIS NOMOR STRUK -->
+  <!-- MODAL RETUR PENJUALAN / KLAIM GARANSI BERBASIS NOMOR NOTA -->
   <div id="returnModal" class="modal-backdrop">
     <div class="modal-box" style="max-width:620px;">
-      <h3 style="margin-top:0;">Retur Penjualan Berbasis Nomor Struk</h3>
+      <h3 style="margin-top:0;">Retur Barang / Klaim Garansi Nota</h3>
       <div style="display:flex; gap:8px; margin-bottom:12px;">
-        <input type="text" id="returnSearchTrxId" placeholder="Masukkan Nomor Struk (misal: TRX-TK-001-...)" style="margin-bottom:0;">
-        <button onclick="searchTrxForReturn()" style="padding:10px 16px; border-radius:10px; border:none; background:var(--royal-blue); color:#fff; font-weight:700; cursor:pointer;">Cari Struk</button>
+        <input type="text" id="returnSearchTrxId" placeholder="Masukkan Nomor Nota (misal: TRX-TK-001-...)" style="margin-bottom:0;">
+        <button onclick="searchTrxForReturn()" style="padding:10px 16px; border-radius:10px; border:none; background:var(--royal-blue); color:#fff; font-weight:700; cursor:pointer;">Cari Nota</button>
       </div>
 
       <div id="returnTrxMeta" style="font-size:12px; color:var(--text-muted); margin-bottom:8px;"></div>
@@ -899,15 +725,15 @@
       <div style="max-height:220px; overflow-y:auto; border:1px solid var(--border); border-radius:10px; margin-bottom:12px;">
         <table class="cart-table">
           <thead>
-            <tr><th>Barang</th><th class="num">Harga</th><th class="num">Beli</th><th class="num" style="width:90px;">Qty Retur</th></tr>
+            <tr><th>Item / Tipe HP</th><th class="num">Harga</th><th class="num">Beli</th><th class="num" style="width:90px;">Qty Retur</th></tr>
           </thead>
           <tbody id="returnItemsBody"></tbody>
         </table>
       </div>
 
       <div style="display:grid; grid-template-columns:2fr 1fr; gap:10px; margin-bottom:12px;">
-        <input type="text" id="returnReason" placeholder="Alasan retur (misal: Kemasan rusak / Salah beli)" style="margin-bottom:0;">
-        <input type="password" id="returnSpvPin" placeholder="PIN Supervisor" style="margin-bottom:0;">
+        <input type="text" id="returnReason" placeholder="Alasan retur (misal: Tukar tipe HP / Cacat pabrik / Klaim garansi)" style="margin-bottom:0;">
+        <input type="password" id="returnSpvPin" placeholder="PIN Kepala Konter" style="margin-bottom:0;">
       </div>
 
       <div style="display:flex; gap:10px;">
@@ -917,49 +743,49 @@
     </div>
   </div>
 
-  <!-- MODAL PPOB & TARIK TUNAI -->
+  <!-- MODAL PULSA, KUOTA, PPOB & TARIK TUNAI -->
   <div id="modal-non-physical" class="modal-backdrop">
     <div class="modal-box" style="max-width:440px;">
       <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px;">
-        <h3 style="margin:0;">Layanan Digital (PPOB) &amp; Tarik Tunai</h3>
+        <h3 style="margin:0;">Isi Pulsa, Kuota, Token &amp; Tarik Tunai</h3>
         <button type="button" onclick="closeModals()" style="background:none; border:none; font-size:20px; cursor:pointer;">&times;</button>
       </div>
 
       <div style="display:flex; gap:8px; margin-bottom:14px;">
-        <button type="button" id="tab-btn-ppob" onclick="switchNonPhysicalTab('PPOB')" style="flex:1; padding:10px; border-radius:10px; border:1px solid #2563EB; background:#2563EB; color:#FFF; font-weight:600; cursor:pointer;">PPOB / Pulsa / PLN</button>
-        <button type="button" id="tab-btn-cashout" onclick="switchNonPhysicalTab('CASH_OUT')" style="flex:1; padding:10px; border-radius:10px; border:1px solid #E2E8F0; background:#F8FAFC; color:#0F172A; font-weight:600; cursor:pointer;">Tarik Tunai (Cash Out)</button>
+        <button type="button" id="tab-btn-ppob" onclick="switchNonPhysicalTab('PPOB')" style="flex:1; padding:10px; border-radius:10px; border:1px solid #2563EB; background:#2563EB; color:#FFF; font-weight:600; cursor:pointer;">Pulsa / Paket Data / PLN</button>
+        <button type="button" id="tab-btn-cashout" onclick="switchNonPhysicalTab('CASH_OUT')" style="flex:1; padding:10px; border-radius:10px; border:1px solid #E2E8F0; background:#F8FAFC; color:#0F172A; font-weight:600; cursor:pointer;">Tarik Tunai / Transfer</button>
       </div>
 
       <div id="form-ppob">
-        <label style="font-size:12px; font-weight:600;">Jenis Layanan</label>
+        <label style="font-size:12px; font-weight:600;">Jenis Transaksi Digital</label>
         <select id="ppob-category" style="width:100%; padding:10px; border-radius:8px; border:1px solid var(--border); margin-bottom:10px;">
-          <option value="PULSA">Pulsa Seluler</option>
-          <option value="TOKEN_PLN">Token Listrik PLN</option>
-          <option value="EWALLET">Top-Up E-Wallet (DANA/OVO/GoPay)</option>
-          <option value="TAGIHAN">Pembayaran Tagihan (PDAM/BPJS)</option>
+          <option value="PULSA">Pulsa All Operator (Telkomsel/XL/Indosat/Tri/Smartfren)</option>
+          <option value="TOKEN_PLN">Token Listrik PLN / Tagihan Listrik</option>
+          <option value="EWALLET">Top-Up E-Wallet (DANA / OVO / GoPay / ShopeePay)</option>
+          <option value="TAGIHAN">Paket Data Injek / Voucher Game / BPJS</option>
         </select>
-        <label style="font-size:12px; font-weight:600;">Nomor Tujuan / ID Pelanggan</label>
-        <input type="text" id="ppob-target" placeholder="081234567890 / ID PLN">
+        <label style="font-size:12px; font-weight:600;">Nomor HP Tujuan / ID Pelanggan</label>
+        <input type="text" id="ppob-target" placeholder="081234567890 / ID Meter PLN">
         <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
           <div>
-            <label style="font-size:12px; font-weight:600;">Modal Saldo (Rp)</label>
+            <label style="font-size:12px; font-weight:600;">Modal Server Pulsa (Rp)</label>
             <input type="number" id="ppob-cost" placeholder="50500">
           </div>
           <div>
-            <label style="font-size:12px; font-weight:600;">Harga Jual (Rp)</label>
+            <label style="font-size:12px; font-weight:600;">Harga Jual Konter (Rp)</label>
             <input type="number" id="ppob-price" placeholder="52500">
           </div>
         </div>
-        <button type="button" onclick="addPpobToCart()" style="width:100%; padding:12px; border-radius:10px; border:none; background:var(--emerald); color:#FFF; font-weight:700; cursor:pointer;">+ Masukkan ke Struk Kasir</button>
+        <button type="button" onclick="addPpobToCart()" style="width:100%; padding:12px; border-radius:10px; border:none; background:var(--emerald); color:#FFF; font-weight:700; cursor:pointer;">+ Masukkan ke Nota Kasir</button>
       </div>
 
       <div id="form-cashout" style="display:none;">
         <label style="font-size:12px; font-weight:600;">Nominal Uang Tunai Diambil Pelanggan (Rp)</label>
         <input type="number" id="cashout-amount" placeholder="200000">
-        <label style="font-size:12px; font-weight:600;">Biaya Admin Tarik Tunai (Rp)</label>
-        <input type="number" id="cashout-fee" value="3000">
+        <label style="font-size:12px; font-weight:600;">Biaya Admin Jasa Tarik Tunai (Rp)</label>
+        <input type="number" id="cashout-fee" value="5000">
         <label style="font-size:12px; font-weight:600;">Referensi Transfer / QRIS Pelanggan</label>
-        <input type="text" id="cashout-ref" placeholder="No. Ref QRIS / Transfer Masuk">
+        <input type="text" id="cashout-ref" placeholder="No. Ref QRIS / Bukti Transfer Masuk">
         <button type="button" onclick="submitCashOutTransaction()" style="width:100%; padding:12px; border-radius:10px; border:none; background:#0D9488; color:#FFF; font-weight:700; cursor:pointer;">Proses Tarik Tunai &amp; Buka Laci</button>
       </div>
     </div>
@@ -968,14 +794,14 @@
   <!-- MODAL CASH DROP BRANKAS [F11] -->
   <div id="cashDropModal" class="modal-backdrop">
     <div class="modal-box" style="max-width:420px;">
-      <h3 style="margin-top:0;">Setor Uang ke Brankas (Cash Drop) [F11]</h3>
+      <h3 style="margin-top:0;">Setor Uang Laci ke Brankas [F11]</h3>
       <label style="font-size:12px; font-weight:700;">Nominal Setoran (Rp)</label>
-      <input type="number" id="cashDropAmount" placeholder="Contoh: 500000" min="1000">
-      <label style="font-size:12px; font-weight:700;">PIN Otorisasi Supervisor</label>
-      <input type="password" id="cashDropSpvPin" placeholder="Masukkan PIN Supervisor">
+      <input type="number" id="cashDropAmount" placeholder="Contoh: 1000000" min="1000">
+      <label style="font-size:12px; font-weight:700;">PIN Otorisasi Kepala Konter</label>
+      <input type="password" id="cashDropSpvPin" placeholder="Masukkan PIN Kepala Konter">
       <div style="display:flex; gap:10px; margin-top:8px;">
         <button onclick="closeModals()" style="flex:1; padding:10px; border-radius:10px; border:1px solid var(--border); cursor:pointer;">Batal</button>
-        <button onclick="submitCashDrop()" style="flex:2; padding:10px; border-radius:10px; border:none; background:#1E293B; color:#fff; font-weight:700; cursor:pointer;">Simpan Cash Drop</button>
+        <button onclick="submitCashDrop()" style="flex:2; padding:10px; border-radius:10px; border:none; background:#1E293B; color:#fff; font-weight:700; cursor:pointer;">Simpan Setoran Brankas</button>
       </div>
     </div>
   </div>
@@ -983,19 +809,19 @@
   <!-- MODAL TUTUP SHIFT / BLIND DROP CLEREK -->
   <div id="closeShiftModal" class="modal-backdrop">
     <div class="modal-box" style="max-width:420px;">
-      <h3 style="margin-top:0; color:#DC2626;">Tutup Shift &amp; Blind Drop Clerek</h3>
+      <h3 style="margin-top:0; color:#DC2626;">Tutup Shift &amp; Hitung Kas Laci Konter</h3>
       <p style="font-size:13px; color:var(--text-muted); margin-top:0;">
-        Hitung seluruh uang tunai fisik di laci kasir sekarang (di luar Cash Drop brankas &amp; Tarik Tunai keluar).
+        Hitung seluruh uang tunai fisik di laci kasir sekarang (di luar setoran brankas &amp; tarik tunai keluar).
       </p>
       <label style="font-size:12px; font-weight:700;">Total Uang Tunai Fisik di Laci (Rp)</label>
-      <input type="number" id="closeShiftPhysicalCash" placeholder="Contoh: 1250000" min="0">
+      <input type="number" id="closeShiftPhysicalCash" placeholder="Contoh: 2500000" min="0">
 
-      <label style="font-size:12px; font-weight:700; color:#DC2626;">PIN Otorisasi Kepala Toko / Supervisor</label>
-      <input type="password" id="closeShiftSpvPin" placeholder="Masukkan PIN Supervisor">
+      <label style="font-size:12px; font-weight:700; color:#DC2626;">PIN Otorisasi Kepala Konter</label>
+      <input type="password" id="closeShiftSpvPin" placeholder="Masukkan PIN Kepala Konter">
 
       <div style="display:flex; gap:10px; margin-top:8px;">
         <button onclick="closeModals()" style="flex:1; padding:10px; border-radius:10px; border:1px solid var(--border); cursor:pointer;">Batal</button>
-        <button onclick="submitCloseShift()" style="flex:2; padding:10px; border-radius:10px; border:none; background:var(--crimson); color:#fff; font-weight:700; cursor:pointer;">Tutup Shift &amp; Cetak Z-Report</button>
+        <button onclick="submitCloseShift()" style="flex:2; padding:10px; border-radius:10px; border:none; background:var(--crimson); color:#fff; font-weight:700; cursor:pointer;">Tutup Shift &amp; Cetak Laporan</button>
       </div>
     </div>
   </div>
@@ -1003,12 +829,12 @@
   <!-- MODAL ANTREAN TERTUNDA (MULTI-HOLD / RECALL) [F5 / F3] -->
   <div id="holdQueueModal" class="modal-backdrop">
     <div class="modal-box" style="max-width:560px;">
-      <h3 style="margin-top:0;">Daftar Transaksi Tertunda (Hold Queue)</h3>
-      <p style="font-size:12px; color:var(--text-muted); margin-top:0;">Pilih antrean di bawah untuk melanjutkan transaksi ke layar kasir.</p>
+      <h3 style="margin-top:0;">Antrean Pelanggan Tertunda (Hold)</h3>
+      <p style="font-size:12px; color:var(--text-muted); margin-top:0;">Pilih antrean pembeli di bawah untuk melanjutkan transaksi ke layar kasir.</p>
       <div style="max-height:260px; overflow-y:auto; border:1px solid var(--border); border-radius:10px; margin-bottom:12px;">
         <table class="cart-table">
           <thead>
-            <tr><th>Catatan Pembeli</th><th>Waktu</th><th class="num">Item</th><th class="num">Total</th><th>Aksi</th></tr>
+            <tr><th>Nama / Catatan Pembeli</th><th>Waktu</th><th class="num">Item</th><th class="num">Total</th><th>Aksi</th></tr>
           </thead>
           <tbody id="holdQueueBody"></tbody>
         </table>
@@ -1017,25 +843,25 @@
     </div>
   </div>
 
-  <!-- MODAL CETAK LABEL HARGA & RAK DARI KASIR -->
+  <!-- MODAL CETAK LABEL HARGA ETALASE & IMEI DARI KASIR -->
   <div id="kasirLabelModal" class="modal-backdrop">
     <div class="modal-box" style="max-width:600px;">
       <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
-        <h3 style="margin:0;">Cetak Label Harga &amp; Rak</h3>
+        <h3 style="margin:0;">Cetak Label Harga Etalase &amp; IMEI</h3>
         <select id="kasirLabelModelSelect" style="width:auto; margin:0; padding:6px 10px; font-size:13px;">
-          <option value="PRICE_TAG_2">Label Harga 2 Kolom</option>
-          <option value="PRICE_TAG_3">Label Harga 3 Kolom</option>
-          <option value="RACK_TAG_2">Label Rak Kuning 2 Kolom</option>
-          <option value="RACK_TAG_3">Label Rak Kuning 3 Kolom</option>
+          <option value="PRICE_TAG_2">Label Harga Aksesoris 2 Kolom</option>
+          <option value="PRICE_TAG_3">Label Harga Aksesoris 3 Kolom</option>
+          <option value="RACK_TAG_2">Label Etalase HP 2 Kolom</option>
+          <option value="RACK_TAG_3">Label Etalase HP 3 Kolom</option>
         </select>
       </div>
-      <input type="text" id="kasirLabelSearch" placeholder="Cari nama barang atau scan barcode untuk cetak label..." oninput="searchKasirLabelProducts()">
+      <input type="text" id="kasirLabelSearch" placeholder="Cari tipe HP, aksesoris, atau scan barcode/IMEI..." oninput="searchKasirLabelProducts()">
       <div style="max-height:260px; overflow-y:auto; border:1px solid var(--border); border-radius:10px; margin-bottom:12px;">
         <table class="cart-table">
           <thead>
             <tr>
               <th style="width:36px;">Pilih</th>
-              <th>Barang</th>
+              <th>Item / Tipe HP</th>
               <th class="num">Harga</th>
               <th class="num" style="width:75px;">Qty Label</th>
             </tr>
@@ -1050,111 +876,91 @@
     </div>
   </div>
 
-  <!-- MODAL PANDUAN PENGGUNAAN APLIKASI (F1) -->
+  <!-- MODAL PANDUAN PENGGUNAAN APLIKASI KONTER HP (F1) -->
   <div id="userGuideModal" class="modal-backdrop">
     <div class="modal-box" style="max-width:760px; padding:0; overflow:hidden; display:flex; flex-direction:column;">
-      <!-- Header Modal -->
       <div style="background:linear-gradient(90deg, #1E3A8A 0%, #2563EB 100%); color:#FFFFFF; padding:16px 22px; display:flex; justify-content:space-between; align-items:center;">
         <div>
-          <h3 style="margin:0; font-size:18px;">📖 Panduan Penggunaan Sistem DANISH POS</h3>
-          <div style="font-size:12px; opacity:0.85; margin-top:2px;">Petunjuk Operasional Kasir, Pintasan Keyboard &amp; Backoffice Admin</div>
+          <h3 style="margin:0; font-size:18px;">📖 Panduan Operasional Kasir Konter HP — DANISH CELL</h3>
+          <div style="font-size:12px; opacity:0.85; margin-top:2px;">Petunjuk Penjualan Unit HP, IMEI, Aksesoris, Pulsa/Kuota &amp; Garansi</div>
         </div>
         <button type="button" onclick="closeModals()" style="background:rgba(255,255,255,0.2); border:none; color:#fff; width:32px; height:32px; border-radius:8px; font-size:18px; font-weight:700; cursor:pointer;">&times;</button>
       </div>
 
-      <!-- Tab Navigasi Panduan -->
       <div style="display:flex; gap:6px; padding:10px 18px; background:#F1F5F9; border-bottom:1px solid #CBD5E1; flex-wrap:wrap;">
-        <button type="button" class="guide-tab-btn active" onclick="switchGuideTab('KASIR', this)" style="padding:7px 14px; border-radius:8px; border:none; background:#1E3A8A; color:#fff; font-weight:700; font-size:12px; cursor:pointer;">1. Transaksi Kasir</button>
-        <button type="button" class="guide-tab-btn" onclick="switchGuideTab('SHORTCUT', this)" style="padding:7px 14px; border-radius:8px; border:1px solid #CBD5E1; background:#fff; color:#334155; font-weight:700; font-size:12px; cursor:pointer;">2. Pintasan Keyboard</button>
-        <button type="button" class="guide-tab-btn" onclick="switchGuideTab('PAYMENT', this)" style="padding:7px 14px; border-radius:8px; border:1px solid #CBD5E1; background:#fff; color:#334155; font-weight:700; font-size:12px; cursor:pointer;">3. Pembayaran &amp; QRIS</button>
-        <button type="button" class="guide-tab-btn" onclick="switchGuideTab('SHIFT', this)" style="padding:7px 14px; border-radius:8px; border:1px solid #CBD5E1; background:#fff; color:#334155; font-weight:700; font-size:12px; cursor:pointer;">4. Shift, Retur &amp; Offline</button>
-        <button type="button" class="guide-tab-btn" onclick="switchGuideTab('ADMIN', this)" style="padding:7px 14px; border-radius:8px; border:1px solid #CBD5E1; background:#fff; color:#334155; font-weight:700; font-size:12px; cursor:pointer;">5. Backoffice Admin</button>
+        <button type="button" class="guide-tab-btn active" onclick="switchGuideTab('KASIR', this)" style="padding:7px 14px; border-radius:8px; border:none; background:#1E3A8A; color:#fff; font-weight:700; font-size:12px; cursor:pointer;">1. Penjualan HP &amp; Aksesoris</button>
+        <button type="button" class="guide-tab-btn" onclick="switchGuideTab('SHORTCUT', this)" style="padding:7px 14px; border-radius:8px; border:1px solid #CBD5E1; background:#fff; color:#334155; font-weight:700; font-size:12px; cursor:pointer;">2. Pintasan Tombol</button>
+        <button type="button" class="guide-tab-btn" onclick="switchGuideTab('PAYMENT', this)" style="padding:7px 14px; border-radius:8px; border:1px solid #CBD5E1; background:#fff; color:#334155; font-weight:700; font-size:12px; cursor:pointer;">3. Pembayaran &amp; Kredit</button>
+        <button type="button" class="guide-tab-btn" onclick="switchGuideTab('SHIFT', this)" style="padding:7px 14px; border-radius:8px; border:1px solid #CBD5E1; background:#fff; color:#334155; font-weight:700; font-size:12px; cursor:pointer;">4. Shift, Garansi &amp; Offline</button>
+        <button type="button" class="guide-tab-btn" onclick="switchGuideTab('ADMIN', this)" style="padding:7px 14px; border-radius:8px; border:1px solid #CBD5E1; background:#fff; color:#334155; font-weight:700; font-size:12px; cursor:pointer;">5. Backoffice Konter</button>
       </div>
 
-      <!-- Konten Panduan -->
       <div style="padding:20px 24px; overflow-y:auto; max-height:65vh; font-size:13.5px; line-height:1.6; color:#1E293B;">
-        <!-- TAB 1: TRANSAKSI KASIR -->
         <div id="guidePane_KASIR" class="guide-pane">
-          <h4 style="margin-top:0; color:#1E3A8A;">Alur Transaksi Penjualan Harian</h4>
+          <h4 style="margin-top:0; color:#1E3A8A;">Alur Penjualan Unit HP, Aksesoris &amp; Pulsa</h4>
           <ol style="padding-left:20px; margin-bottom:14px;">
-            <li><strong>Scan Barcode / Input Barang:</strong> Arahkan kursor ke kotak kuning <em>&lt; Kode/Cari Barang &gt;</em>, lalu tembak barcode produk. Untuk input banyak sekaligus, ketik format <code>jumlah*barcode</code> (contoh: <code>5*8996001600267</code> lalu tekan <strong>Enter</strong>).</li>
-            <li><strong>Cari Barang Tanpa Barcode:</strong> Tekan <strong>F2</strong> atau klik tombol oranye <strong>Katalog Barang</strong> untuk mencari berdasarkan nama barang atau kategori.</li>
-            <li><strong>Produk Cepat (Promo &amp; Fast Food):</strong> Klik langsung kartu produk pada panel <strong>PROMO SPESIAL</strong> atau <strong>FAST FOOD</strong> di sebelah kiri tabel belanja.</li>
-            <li><strong>Ubah Qty &amp; Diskon Baris:</strong> Pilih baris barang di tabel, tekan tombol <code>+</code> / <code>-</code> untuk mengubah jumlah, atau klik <strong>Ubah Qty / Diskon (F7)</strong> untuk diskon per item (memerlukan PIN Supervisor).</li>
-            <li><strong>Pilih Member / Pelanggan:</strong> Tekan <strong>F4</strong> untuk memilih member terdaftar atau mendaftarkan member baru agar poin otomatis terhitung.</li>
-            <li><strong>Tunda Antrean (Hold):</strong> Jika pelanggan ingin menambah belanjaan, tekan <strong>F5 Tunda</strong>. Untuk memanggil kembali antrean tersebut, tekan <strong>F3 Panggil</strong>.</li>
+            <li><strong>Scan IMEI Unit HP / Barcode Aksesoris:</strong> Arahkan kursor ke kotak kuning <em>&lt; Scan IMEI / Barcode &gt;</em>, lalu tembak barcode dus HP atau aksesoris. Untuk beli banyak aksesoris/kartu perdana sekaligus, ketik <code>jumlah*kode</code> (contoh: <code>5*8996001600267</code> lalu <strong>Enter</strong>).</li>
+            <li><strong>Catat Nomor HP Pembeli / IMEI Tambahan:</strong> Isi kolom <em>No. HP Pelanggan / IMEI</em> di sebelah kotak scan agar tercetak jelas pada nota garansi toko.</li>
+            <li><strong>Transaksi Pulsa, Kuota &amp; Top-Up (Alt+1):</strong> Klik tombol oranye <strong>Pulsa &amp; Kuota (Alt+1)</strong> untuk menginput penjualan pulsa all operator, paket data, token PLN, atau top-up DANA/OVO/GoPay.</li>
+            <li><strong>Etalase Cepat Promo HP &amp; Voucher:</strong> Klik langsung kartu produk di panel <strong>PROMO HP &amp; AKSESORIS</strong> atau <strong>PAKET DATA &amp; VOUCHER</strong>.</li>
+            <li><strong>Pelanggan / Reseller Konter (F4):</strong> Tekan <strong>F4</strong> untuk memilih member atau konter reseller agar otomatis mendapat harga grosir/reseller.</li>
           </ol>
         </div>
 
-        <!-- TAB 2: PINTASAN KEYBOARD -->
         <div id="guidePane_SHORTCUT" class="guide-pane" style="display:none;">
-          <h4 style="margin-top:0; color:#1E3A8A;">Daftar Lengkap Tombol Pintasan (Shortcut)</h4>
+          <h4 style="margin-top:0; color:#1E3A8A;">Daftar Pintasan Keyboard Kasir Konter</h4>
           <table class="cart-table" style="border:1px solid #CBD5E1;">
             <thead>
-              <tr>
-                <th style="width:140px;">Tombol</th>
-                <th>Fungsi Operasional</th>
-                <th style="width:140px;">Otorisasi</th>
-              </tr>
+              <tr><th style="width:140px;">Tombol</th><th>Fungsi Operasional</th><th style="width:140px;">Otorisasi</th></tr>
             </thead>
             <tbody>
-              <tr><td><strong>F1</strong></td><td>Membuka jendela Panduan Penggunaan Aplikasi</td><td>Semua Kasir</td></tr>
-              <tr><td><strong>F2</strong></td><td>Membuka Katalog Pencarian Barang Lokal</td><td>Semua Kasir</td></tr>
-              <tr><td><strong>F3</strong></td><td>Memanggil kembali transaksi tertunda (Recall)</td><td>Semua Kasir</td></tr>
-              <tr><td><strong>F4</strong></td><td>Memilih atau mendaftarkan Pelanggan / Member</td><td>Semua Kasir</td></tr>
-              <tr><td><strong>F5</strong></td><td>Menunda sementara transaksi aktif (Hold)</td><td>Semua Kasir</td></tr>
-              <tr><td><strong>F6</strong></td><td>Mencetak ulang struk transaksi terakhir</td><td>Semua Kasir</td></tr>
-              <tr><td><strong>F7</strong></td><td>Mengubah Qty atau memberi diskon per baris</td><td>PIN Supervisor (Diskon)</td></tr>
-              <tr><td><strong>F8</strong></td><td>Menghapus baris barang yang sedang dipilih</td><td>Semua Kasir</td></tr>
-              <tr><td><strong>F9</strong></td><td>Membuka jendela Penyelesaian Pembayaran (Bayar)</td><td>Semua Kasir</td></tr>
-              <tr><td><strong>F11</strong></td><td>Setor uang tunai laci ke brankas (Cash Drop)</td><td>PIN Supervisor</td></tr>
-              <tr><td><strong>F12</strong></td><td>Mengosongkan seluruh keranjang belanja (Clear)</td><td>Konfirmasi Kasir</td></tr>
-              <tr><td><strong>Alt + 1</strong></td><td>Transaksi Layanan Digital (PPOB / Pulsa / PLN)</td><td>Semua Kasir</td></tr>
-              <tr><td><strong>Alt + 2</strong></td><td>Retur penjualan berdasarkan nomor struk</td><td>PIN Supervisor</td></tr>
-              <tr><td><strong>Alt + 3</strong></td><td>Membuka laci uang kasir (Cash Drawer) manual</td><td>Semua Kasir</td></tr>
-              <tr><td><strong>Panah &uarr;/&darr; &amp; +/-</strong></td><td>Memilih baris barang dan menambah/mengurangi Qty</td><td>Semua Kasir</td></tr>
+              <tr><td><strong>F1</strong></td><td>Membuka Panduan Kasir Konter HP</td><td>Semua Kasir</td></tr>
+              <tr><td><strong>F2</strong></td><td>Cari Stok Unit HP, Aksesoris &amp; Kartu Perdana</td><td>Semua Kasir</td></tr>
+              <tr><td><strong>F3</strong></td><td>Panggil kembali transaksi pembeli yang ditunda</td><td>Semua Kasir</td></tr>
+              <tr><td><strong>F4</strong></td><td>Pilih Pelanggan / Konter Reseller</td><td>Semua Kasir</td></tr>
+              <tr><td><strong>F5</strong></td><td>Tunda sementara transaksi pembeli saat ini</td><td>Semua Kasir</td></tr>
+              <tr><td><strong>F6</strong></td><td>Cetak ulang nota penjualan terakhir</td><td>Semua Kasir</td></tr>
+              <tr><td><strong>F7</strong></td><td>Ubah Qty atau beri potongan harga per item</td><td>PIN Kepala Konter</td></tr>
+              <tr><td><strong>F8</strong></td><td>Hapus item terpilih dari daftar nota</td><td>Semua Kasir</td></tr>
+              <tr><td><strong>F9</strong></td><td>Buka pembayaran &amp; cetak nota penjualan</td><td>Semua Kasir</td></tr>
+              <tr><td><strong>F11</strong></td><td>Setor uang laci konter ke brankas</td><td>PIN Kepala Konter</td></tr>
+              <tr><td><strong>F12</strong></td><td>Kosongkan seluruh daftar belanja</td><td>Konfirmasi Kasir</td></tr>
+              <tr><td><strong>Alt + 1</strong></td><td>Isi Pulsa, Kuota, Token PLN &amp; Tarik Tunai</td><td>Semua Kasir</td></tr>
+              <tr><td><strong>Alt + 2</strong></td><td>Retur barang atau klaim garansi berdasarkan nota</td><td>PIN Kepala Konter</td></tr>
+              <tr><td><strong>Alt + 3</strong></td><td>Buka laci kasir manual</td><td>Semua Kasir</td></tr>
             </tbody>
           </table>
         </div>
 
-        <!-- TAB 3: PEMBAYARAN & QRIS -->
         <div id="guidePane_PAYMENT" class="guide-pane" style="display:none;">
-          <h4 style="margin-top:0; color:#1E3A8A;">Metode Pembayaran &amp; Split Bill</h4>
+          <h4 style="margin-top:0; color:#1E3A8A;">Pembayaran Tunai, Transfer, QRIS &amp; Leasing Kredit HP</h4>
           <ul style="padding-left:20px;">
-            <li><strong>Pembayaran Tunggal Cepat:</strong> Setelah menekan <strong>F9 (BAYAR)</strong>, gunakan tombol warna di bagian atas modal (<em>Tunai Pas, QRIS, E-Wallet, Transfer, Debit/Kredit</em>) untuk mengisi nominal otomatis sesuai tagihan akhir.</li>
-            <li><strong>Split Bill (Pembayaran Gabungan):</strong> Pelanggan dapat membayar sebagian dengan Tunai dan sisanya menggunakan QRIS, Transfer Bank, atau Kartu EDC. Masukkan nominal pada masing-masing kolom berwarna hingga total pembayaran mencukupi.</li>
-            <li><strong>QRIS Dinamis Layar Pelanggan:</strong> Pastikan jendela <strong>Layar Pelanggan</strong> terbuka di monitor kedua. Saat nominal QRIS diisi, kode QRIS otomatis tampil di layar pelanggan sesuai nominal tagihan.</li>
-            <li><strong>Tukar Poin Member:</strong> Jika member memiliki saldo poin, masukkan jumlah poin yang ingin ditukar pada kolom <em>Tukar Poin</em> untuk memotong tagihan.</li>
+            <li><strong>Pembayaran Gabungan (Split Bayar):</strong> Mendukung pembayaran campuran, misalnya DP HP secara <em>Tunai</em> dan sisanya melalui <em>Transfer BCA/BRI</em>, <em>QRIS</em>, atau <em>Kartu EDC / Cicilan</em>.</li>
+            <li><strong>Pencatatan Leasing / Kredit HP:</strong> Pada kolom <em>Kartu EDC / Kredit HP</em>, pilih opsi <strong>Kartu Kredit / Cicilan</strong> lalu isi nomor kontrak leasing (Home Credit, Kredivo, Akulaku, Indodana, dll) di kolom <em>No. Approval / Kontrak Kredit</em>.</li>
+            <li><strong>Tukar Tambah (Trade-In):</strong> Nilai HP lama pelanggan dapat dimasukkan melalui potongan harga atau opsi <em>Voucher / Trade-In HP</em>.</li>
           </ul>
         </div>
 
-        <!-- TAB 4: SHIFT, RETUR & OFFLINE -->
         <div id="guidePane_SHIFT" class="guide-pane" style="display:none;">
-          <h4 style="margin-top:0; color:#1E3A8A;">Manajemen Shift, Retur &amp; Mode Offline</h4>
+          <h4 style="margin-top:0; color:#1E3A8A;">Tutup Shift, Klaim Garansi &amp; Mode Offline</h4>
           <ul style="padding-left:20px;">
-            <li><strong>Cash Drop (F11):</strong> Apabila uang tunai di laci sudah menumpuk, lakukan setor sebagian ke brankas menggunakan menu <strong>F11 Cash Drop</strong> agar saldo laci tetap aman dan tercatat.</li>
-            <li><strong>Retur Barang (Alt+2):</strong> Masukkan nomor struk asal (contoh: <code>TRX-TK-001-...</code>), klik <em>Cari Struk</em>, isi jumlah barang yang dikembalikan, tulis alasan retur, dan masukkan PIN Supervisor.</li>
-            <li><strong>Transaksi Saat Internet Mati (Offline Mode):</strong> Sistem tetap berjalan normal saat internet terputus. Badge status di pojok kiri atas akan berubah menjadi merah (<em>OFFLINE</em>) dan seluruh transaksi disimpan aman di perangkat. Data akan otomatis terkirim ke server begitu koneksi internet kembali menyala.</li>
-            <li><strong>Kunci Layar Otomatis (Idle Lock):</strong> Jika terminal tidak digunakan selama 3 menit, layar akan terkunci otomatis demi keamanan dan hanya dapat dibuka dengan PIN Supervisor.</li>
-            <li><strong>Tutup Shift (Blind Drop):</strong> Di akhir jam kerja, klik tombol merah <strong>Tutup Shift</strong> di header kanan atas, hitung fisik uang tunai di laci, lalu masukkan nominalnya beserta PIN Supervisor untuk mencetak laporan Z-Report.</li>
+            <li><strong>Retur / Tukar Unit (Alt+2):</strong> Masukkan nomor nota penjualan, pilih unit/aksesoris yang diretur, tulis keterangan (misal: tukar tipe / klaim garansi), dan masukkan PIN Kepala Konter.</li>
+            <li><strong>Mode Offline Otomatis:</strong> Jika jaringan internet/WiFi konter putus, transaksi tetap jalan normal dan data otomatis tersinkron ke server saat internet kembali aktif.</li>
+            <li><strong>Tutup Shift Konter:</strong> Klik tombol merah <strong>Tutup Shift</strong> di pojok kanan atas, hitung fisik uang tunai di laci, lalu masukkan nominalnya untuk mencetak rekap harian.</li>
           </ul>
         </div>
 
-        <!-- TAB 5: BACKOFFICE ADMIN -->
         <div id="guidePane_ADMIN" class="guide-pane" style="display:none;">
-          <h4 style="margin-top:0; color:#1E3A8A;">Pengelolaan Data di Backoffice / Admin SIS</h4>
+          <h4 style="margin-top:0; color:#1E3A8A;">Pengelolaan Stok HP &amp; Aksesoris di Backoffice</h4>
           <ul style="padding-left:20px;">
-            <li><strong>Master Produk &amp; Import CSV:</strong> Tambah produk satuan atau unggah massal melalui template CSV resmi. Setelah mengubah harga/produk di Admin, tekan tombol <strong>Sync Master</strong> di layar kasir agar data terbaru langsung aktif.</li>
-            <li><strong>Pengaturan Promo &amp; Fast Food:</strong> Tandai produk sebagai <em>Promo</em> atau masukkan ke kategori <em>Fast Food</em> agar muncul di panel akses cepat kasir.</li>
-            <li><strong>Kustomisasi Desain &amp; Struk:</strong> Atur logo toko, ukuran kertas cetak (58mm, 80mm, atau A4), detail pajak PPN, serta footer struk melalui menu Pengaturan di Admin.</li>
-            <li><strong>Manajemen Pengguna &amp; PIN:</strong> Buat akun khusus Kasir dan Supervisor dengan hak akses terpisah serta atur PIN otorisasi untuk keamanan transaksi.</li>
+            <li><strong>Input Stok HP &amp; IMEI:</strong> Kelola data unit HP, warna/RAM/ROM, nomor IMEI/Serial Number, serta harga eceran &amp; harga konter reseller di halaman Admin.</li>
+            <li><strong>Sync Stok HP:</strong> Setelah menambah unit HP baru atau mengubah harga di Admin, tekan <strong>Sync Stok HP</strong> di header atas layar kasir agar data terbaru langsung muncul.</li>
           </ul>
         </div>
       </div>
 
-      <!-- Footer Modal -->
       <div style="padding:12px 22px; background:#F8FAFC; border-top:1px solid #CBD5E1; display:flex; justify-content:space-between; align-items:center;">
-        <span style="font-size:12px; color:#64748B;">Tips: Tekan tombol <strong>F1</strong> kapan saja di layar kasir untuk membuka panduan ini.</span>
+        <span style="font-size:12px; color:#64748B;">Tips: Tekan tombol <strong>F1</strong> kapan saja untuk membuka panduan kasir konter ini.</span>
         <button type="button" onclick="closeModals()" style="padding:9px 22px; border-radius:8px; border:none; background:#1E3A8A; color:#fff; font-weight:700; cursor:pointer;">Tutup Panduan</button>
       </div>
     </div>
@@ -1163,7 +969,7 @@
   <!-- AREA CETAK STRUK THERMAL (58mm / 80mm) & LABEL RAK -->
   <div id="thermalReceiptArea" class="thermal-only"></div>
 
-<script src="https://unpkg.com/dexie@3.2.4/dist/dexie.min.js"></script>
+  <script src="https://unpkg.com/dexie@3.2.4/dist/dexie.min.js"></script>
   <script src="JS/js_db.js?v=100"></script>
   <script src="JS/js_api.js?v=100"></script>
   <script src="JS/js_promo.js?v=100"></script>

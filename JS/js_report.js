@@ -1,6 +1,6 @@
 /**
  * ============================================================================
- * MODUL LAPORAN RENE POS STYLE — DANISH POS (JS/js_report.js)
+ * MODUL LAPORAN BACKOFFICE KONTER HP — DANISH CELL POS & SIS (JS/js_report.js)
  * ============================================================================
  */
 
@@ -9,31 +9,31 @@ const REPORT_CATEGORIES = [
         id: 'penjualan',
         label: 'Penjualan',
         icon: '📈',
-        description: 'Berisi laporan yang berkaitan dengan transaksi penjualan, performa barang, pelanggan, kasir, dan laba kotor.'
+        description: 'Berisi laporan penjualan unit HP, IMEI, aksesoris, pulsa/kuota, performa pelanggan/reseller, kasir, dan laba kotor.'
     },
     {
         id: 'penerimaan',
         label: 'Penerimaan Uang',
         icon: '💵',
-        description: 'Berisi laporan terkait arus kas masuk per kasir, metode pembayaran, kartu/EDC, voucher, dan rekap shift kasir.'
+        description: 'Berisi laporan arus kas masuk per kasir, metode bayar (Tunai, QRIS, Transfer, EDC/Leasing), dan rekap shift konter.'
     },
     {
         id: 'promo_komisi',
         label: 'Promo & Komisi',
         icon: '🏷️',
-        description: 'Berisi laporan perhitungan komisi karyawan/sales, barang promo keluar, serta nilai diskon promo yang diberikan.'
+        description: 'Berisi laporan komisi penjualan unit HP per staf/sales, item promo keluar, serta nilai potongan harga.'
     },
     {
         id: 'analisa',
         label: 'Analisa',
         icon: '📊',
-        description: 'Berisi laporan analisa jam tersibuk toko, histori perubahan harga, mutasi stok, dan mutasi poin member.'
+        description: 'Berisi analisa jam tersibuk konter, histori perubahan harga unit/aksesoris, mutasi stok, dan poin pelanggan.'
     },
     {
         id: 'data',
         label: 'Data & Log',
         icon: '🗂️',
-        description: 'Berisi daftar lengkap master data (barang, pelanggan, pemasok, pengguna) serta log operasional dan penyesuaian.'
+        description: 'Berisi daftar master stok HP & IMEI, pelanggan/reseller, distributor, pengguna, serta log operasional.'
     },
     {
         id: 'tersimpan',
@@ -45,58 +45,58 @@ const REPORT_CATEGORIES = [
 
 const REPORT_CATALOG = [
     // ================= 1. PENJUALAN =================
-    { id: 'sales_summary', category: 'penjualan', title: 'Ringkasan Penjualan & Laba', desc: 'Rekap total omzet kotor, diskon, omzet bersih, HPP, dan laba kotor harian.', needsDate: true, filterType: 'NONE', source: 'sales-report' },
-    { id: 'sales_by_item', category: 'penjualan', title: 'Penjualan per Barang', desc: 'Menampilkan total kuantitas terjual, omzet, dan margin keuntungan per produk.', needsDate: true, filterType: 'CATEGORY', source: 'sales-report' },
-    { id: 'sales_item_detail', category: 'penjualan', title: 'Rincian Penjualan per Barang', desc: 'Menampilkan rincian transaksi penjualan pada masing-masing barang secara kronologis.', needsDate: true, filterType: 'NONE', source: 'sales-report' },
-    { id: 'top_qty_items', category: 'penjualan', title: 'Barang Paling Banyak Terjual', desc: 'Peringkat barang berdasarkan jumlah kuantitas (unit) terbanyak terjual.', needsDate: true, filterType: 'CATEGORY', source: 'sales-report' },
-    { id: 'top_freq_items', category: 'penjualan', title: 'Barang Paling Sering Terjual', desc: 'Peringkat barang berdasarkan frekuensi kemunculan pada struk transaksi.', needsDate: true, filterType: 'CATEGORY', source: 'sales-report' },
-    { id: 'unsold_items', category: 'penjualan', title: 'Barang Tanpa Penjualan (Dead Stock)', desc: 'Daftar barang aktif di master yang tidak memiliki transaksi penjualan pada periode terpilih.', needsDate: true, filterType: 'CATEGORY', source: 'hybrid_products' },
-    { id: 'most_returned_items', category: 'penjualan', title: 'Barang Paling Banyak Dikembalikan', desc: 'Rekap item yang paling sering mengalami retur/pengembalian dari pelanggan.', needsDate: true, filterType: 'NONE', source: 'backend_report' },
-    { id: 'sales_by_cashier', category: 'penjualan', title: 'Penjualan Per Kasir', desc: 'Perbandingan jumlah transaksi dan total nilai penjualan yang diproses setiap kasir.', needsDate: true, filterType: 'NONE', source: 'sales-report' },
-    { id: 'sales_by_category', category: 'penjualan', title: 'Penjualan Per Kategori Barang', desc: 'Kontribusi omzet dan kuantitas penjualan berdasarkan kategori produk.', needsDate: true, filterType: 'NONE', source: 'sales-report' },
-    { id: 'sales_by_customer', category: 'penjualan', title: 'Penjualan Per Pelanggan', desc: 'Total belanja, frekuensi kunjungan, dan poin yang diperoleh masing-masing pelanggan.', needsDate: true, filterType: 'NONE', source: 'sales-report' },
-    { id: 'sales_by_order_type', category: 'penjualan', title: 'Penjualan per Tipe Penjualan', desc: 'Pemisahan omzet berdasarkan tipe transaksi (Reguler / Grosir / Online / Dine-in).', needsDate: true, filterType: 'NONE', source: 'sales-report' },
-    { id: 'customer_visit_freq', category: 'penjualan', title: 'Frekuensi Kedatangan Pelanggan', desc: 'Analisa tingkat loyalitas dan jumlah kedatangan member dalam rentang tanggal.', needsDate: true, filterType: 'NONE', source: 'sales-report' },
-    { id: 'sales_by_cust_tier', category: 'penjualan', title: 'Penjualan Per Kategori Pelanggan', desc: 'Rekap penjualan berdasarkan level/tier member (Reguler, Silver, Gold, dll).', needsDate: true, filterType: 'NONE', source: 'hybrid_members' },
-    { id: 'sales_chart', category: 'penjualan', title: 'Grafik Penjualan', desc: 'Visualisasi grafik tren omzet penjualan dan laba kotor harian dalam bentuk diagram.', needsDate: true, filterType: 'NONE', source: 'sales-report', hasChart: true },
-    { id: 'sales_detail_invoice', category: 'penjualan', title: 'Rincian Penjualan (Per Struk)', desc: 'Daftar lengkap setiap nomor faktur/struk beserta kasir, pelanggan, metode bayar, dan total.', needsDate: true, filterType: 'CASHIER', source: 'sales-report' },
-    { id: 'sales_by_supplier', category: 'penjualan', title: 'Penjualan per Pemasok', desc: 'Rekap total omzet barang terjual yang dikelompokkan berdasarkan pemasok utamanya.', needsDate: true, filterType: 'SUPPLIER', source: 'hybrid_products' },
-    { id: 'sales_item_by_supplier', category: 'penjualan', title: 'Penjualan Barang per Pemasok', desc: 'Rincian kuantitas dan omzet tiap SKU yang disuplai oleh masing-masing pemasok.', needsDate: true, filterType: 'SUPPLIER', source: 'hybrid_products' },
-    { id: 'sales_by_employee', category: 'penjualan', title: 'Penjualan per Karyawan', desc: 'Rekap kontribusi penjualan berdasarkan nama karyawan/sales yang melayani.', needsDate: true, filterType: 'NONE', source: 'sales-report' },
+    { id: 'sales_summary', category: 'penjualan', title: 'Ringkasan Penjualan & Laba', desc: 'Rekap total omzet kotor, diskon, omzet bersih, HPP/modal unit, dan laba kotor harian konter.', needsDate: true, filterType: 'NONE', source: 'sales-report' },
+    { id: 'sales_by_item', category: 'penjualan', title: 'Penjualan per Tipe HP & Aksesoris', desc: 'Menampilkan total unit terjual, omzet, dan margin keuntungan per tipe HP/produk.', needsDate: true, filterType: 'CATEGORY', source: 'sales-report' },
+    { id: 'sales_item_detail', category: 'penjualan', title: 'Rincian Penjualan per Unit / IMEI', desc: 'Menampilkan rincian transaksi penjualan pada masing-masing unit HP/barang secara kronologis.', needsDate: true, filterType: 'NONE', source: 'sales-report' },
+    { id: 'top_qty_items', category: 'penjualan', title: 'Unit HP & Produk Terlaris (Qty)', desc: 'Peringkat unit HP, aksesoris, dan voucher berdasarkan jumlah kuantitas terbanyak terjual.', needsDate: true, filterType: 'CATEGORY', source: 'sales-report' },
+    { id: 'top_freq_items', category: 'penjualan', title: 'Produk Paling Sering Terjual', desc: 'Peringkat produk berdasarkan frekuensi kemunculan pada nota transaksi.', needsDate: true, filterType: 'CATEGORY', source: 'sales-report' },
+    { id: 'unsold_items', category: 'penjualan', title: 'Stok HP & Aksesoris Mengendap (Dead Stock)', desc: 'Daftar unit HP/aksesoris aktif di master yang belum terjual pada periode terpilih.', needsDate: true, filterType: 'CATEGORY', source: 'hybrid_products' },
+    { id: 'most_returned_items', category: 'penjualan', title: 'Unit / Barang Retur & Klaim Garansi', desc: 'Rekap item yang mengalami retur tukar unit atau klaim garansi dari pelanggan.', needsDate: true, filterType: 'NONE', source: 'backend_report' },
+    { id: 'sales_by_cashier', category: 'penjualan', title: 'Penjualan Per Kasir', desc: 'Perbandingan jumlah nota dan total nilai penjualan yang diproses setiap kasir konter.', needsDate: true, filterType: 'NONE', source: 'sales-report' },
+    { id: 'sales_by_category', category: 'penjualan', title: 'Penjualan Per Kategori', desc: 'Kontribusi omzet berdasarkan kategori (Smartphone, Aksesoris, Kartu Perdana, Pulsa/PPOB, Servis).', needsDate: true, filterType: 'NONE', source: 'sales-report' },
+    { id: 'sales_by_customer', category: 'penjualan', title: 'Penjualan Per Pelanggan / Reseller', desc: 'Total belanja, frekuensi transaksi, dan poin yang diperoleh masing-masing pelanggan.', needsDate: true, filterType: 'NONE', source: 'sales-report' },
+    { id: 'sales_by_order_type', category: 'penjualan', title: 'Penjualan per Tipe Transaksi', desc: 'Pemisahan omzet berdasarkan tipe transaksi (Eceran / Reseller Grosir / Kredit Leasing / PPOB).', needsDate: true, filterType: 'NONE', source: 'sales-report' },
+    { id: 'customer_visit_freq', category: 'penjualan', title: 'Frekuensi Kedatangan Pelanggan', desc: 'Analisa tingkat loyalitas dan jumlah transaksi pelanggan dalam rentang tanggal.', needsDate: true, filterType: 'NONE', source: 'sales-report' },
+    { id: 'sales_by_cust_tier', category: 'penjualan', title: 'Penjualan Per Tier Pelanggan', desc: 'Rekap penjualan berdasarkan level pelanggan (Reguler, VIP, Reseller Konter).', needsDate: true, filterType: 'NONE', source: 'hybrid_members' },
+    { id: 'sales_chart', category: 'penjualan', title: 'Grafik Penjualan Konter', desc: 'Visualisasi grafik tren omzet penjualan dan laba kotor harian dalam bentuk diagram.', needsDate: true, filterType: 'NONE', source: 'sales-report', hasChart: true },
+    { id: 'sales_detail_invoice', category: 'penjualan', title: 'Rincian Penjualan (Per Nota)', desc: 'Daftar lengkap setiap nomor nota beserta kasir, pelanggan, metode bayar, dan total.', needsDate: true, filterType: 'CASHIER', source: 'sales-report' },
+    { id: 'sales_by_supplier', category: 'penjualan', title: 'Penjualan per Distributor / Pemasok', desc: 'Rekap total omzet unit HP & aksesoris terjual berdasarkan distributor utamanya.', needsDate: true, filterType: 'SUPPLIER', source: 'hybrid_products' },
+    { id: 'sales_item_by_supplier', category: 'penjualan', title: 'Penjualan Unit per Distributor', desc: 'Rincian kuantitas dan omzet tiap SKU/tipe HP yang disuplai masing-masing distributor.', needsDate: true, filterType: 'SUPPLIER', source: 'hybrid_products' },
+    { id: 'sales_by_employee', category: 'penjualan', title: 'Penjualan per Staf / Promotor', desc: 'Rekap kontribusi penjualan berdasarkan nama staf atau promotor brand yang melayani.', needsDate: true, filterType: 'NONE', source: 'sales-report' },
 
     // ================= 2. PENERIMAAN UANG =================
     { id: 'receipt_by_cashier', category: 'penerimaan', title: 'Penerimaan Per Kasir', desc: 'Total uang diterima oleh masing-masing kasir dibagi per metode pembayaran.', needsDate: true, filterType: 'NONE', source: 'sales-report' },
-    { id: 'receipt_by_payment_type', category: 'penerimaan', title: 'Penerimaan Per Tipe Pembayaran', desc: 'Ringkasan penerimaan Tunai (Cash), QRIS, Transfer Bank, dan Kartu Debit/Kredit.', needsDate: true, filterType: 'NONE', source: 'sales-report' },
-    { id: 'receipt_by_card', category: 'penerimaan', title: 'Penerimaan Per Kartu', desc: 'Rincian pembayaran non-tunai berdasarkan jenis kartu (Debit BCA, Mandiri, Visa, MasterCard).', needsDate: true, filterType: 'NONE', source: 'backend_report' },
+    { id: 'receipt_by_payment_type', category: 'penerimaan', title: 'Penerimaan Per Metode Pembayaran', desc: 'Ringkasan penerimaan Tunai, QRIS, Transfer Bank, EDC/Leasing, dan Tempo Reseller.', needsDate: true, filterType: 'NONE', source: 'sales-report' },
+    { id: 'receipt_by_card', category: 'penerimaan', title: 'Penerimaan Per Kartu / Leasing', desc: 'Rincian pembayaran non-tunai berdasarkan jenis kartu Debit, Kredit, atau kontrak Leasing.', needsDate: true, filterType: 'NONE', source: 'backend_report' },
     { id: 'receipt_by_edc', category: 'penerimaan', title: 'Penerimaan Per Mesin EDC', desc: 'Rekap settlement pembayaran berdasarkan terminal mesin EDC yang digunakan.', needsDate: true, filterType: 'NONE', source: 'backend_report' },
-    { id: 'voucher_payment', category: 'penerimaan', title: 'Pembayaran Voucher', desc: 'Daftar transaksi yang menggunakan potongan voucher belanja beserta nilai nominalnya.', needsDate: true, filterType: 'NONE', source: 'backend_report' },
-    { id: 'cashier_shift_report', category: 'penerimaan', title: 'Laporan Shift Kasir', desc: 'Rekonsiliasi modal awal, penjualan tunai, kas keluar, uang fisik laci, dan selisih shift.', needsDate: true, filterType: 'CASHIER', source: 'backend_report' },
-    { id: 'cash_in_out_drawer', category: 'penerimaan', title: 'Uang Awal dan Tarik Uang (Kas Laci)', desc: 'Log kas masuk (modal awal) dan kas keluar (petty cash / setor brankas) di kasir.', needsDate: true, filterType: 'CASHIER', source: 'backend_report' },
+    { id: 'voucher_payment', category: 'penerimaan', title: 'Pembayaran Voucher / Trade-In HP', desc: 'Daftar transaksi yang menggunakan potongan voucher atau tukar tambah (Trade-In) HP.', needsDate: true, filterType: 'NONE', source: 'backend_report' },
+    { id: 'cashier_shift_report', category: 'penerimaan', title: 'Laporan Shift Kasir Konter', desc: 'Rekonsiliasi modal awal, penjualan tunai, tarik tunai keluar, uang fisik laci, dan selisih shift.', needsDate: true, filterType: 'CASHIER', source: 'backend_report' },
+    { id: 'cash_in_out_drawer', category: 'penerimaan', title: 'Kas Laci, Tarik Tunai & Setor Brankas', desc: 'Log modal awal, jasa tarik tunai pelanggan, dan setor brankas (Cash Drop) di kasir.', needsDate: true, filterType: 'CASHIER', source: 'backend_report' },
 
     // ================= 3. PROMO & KOMISI =================
-    { id: 'commission_by_employee', category: 'promo_komisi', title: 'Komisi per Karyawan', desc: 'Perhitungan otomatis komisi penjualan untuk setiap karyawan berdasarkan transaksi.', needsDate: true, filterType: 'NONE', source: 'backend_report' },
-    { id: 'promo_items_out', category: 'promo_komisi', title: 'Barang Promo yang Keluar', desc: 'Daftar produk yang terjual dengan harga promo atau paket diskon pada periode terpilih.', needsDate: true, filterType: 'NONE', source: 'sales-report' },
-    { id: 'promo_discount_given', category: 'promo_komisi', title: 'Nilai Diskon Promo yang Diberikan', desc: 'Total nominal potongan harga / diskon struk & item yang diberikan kepada pelanggan.', needsDate: true, filterType: 'NONE', source: 'sales-report' },
+    { id: 'commission_by_employee', category: 'promo_komisi', title: 'Komisi Penjualan per Staf / Sales', desc: 'Perhitungan otomatis komisi penjualan unit HP untuk setiap staf berdasarkan transaksi.', needsDate: true, filterType: 'NONE', source: 'backend_report' },
+    { id: 'promo_items_out', category: 'promo_komisi', title: 'Unit & Aksesoris Promo Keluar', desc: 'Daftar produk yang terjual dengan harga promo atau paket bundling pada periode terpilih.', needsDate: true, filterType: 'NONE', source: 'sales-report' },
+    { id: 'promo_discount_given', category: 'promo_komisi', title: 'Nilai Potongan Harga / Diskon', desc: 'Total nominal potongan harga nota & item yang diberikan kepada pelanggan.', needsDate: true, filterType: 'NONE', source: 'sales-report' },
 
     // ================= 4. ANALISA =================
-    { id: 'peak_hours_analysis', category: 'analisa', title: 'Waktu Teramai (Peak Hours)', desc: 'Analisa distribusi jumlah transaksi dan omzet per jam operasional (00:00 - 23:59).', needsDate: true, filterType: 'NONE', source: 'sales-report', hasChart: true },
-    { id: 'price_history', category: 'analisa', title: 'Histori Harga Barang', desc: 'Catatan riwayat perubahan harga modal dan harga jual dari waktu ke waktu.', needsDate: true, filterType: 'NONE', source: 'backend_report' },
-    { id: 'stock_mutation', category: 'analisa', title: 'Mutasi Stok Barang', desc: 'Pergerakan stok awal, barang masuk, penjualan keluar, penyesuaian, dan stok akhir.', needsDate: true, filterType: 'CATEGORY', source: 'hybrid_products' },
-    { id: 'member_point_mutation', category: 'analisa', title: 'Mutasi Poin Reward Pelanggan', desc: 'Rekap perolehan poin dari belanja dan penukaran (redeem) poin oleh member.', needsDate: true, filterType: 'NONE', source: 'hybrid_members' },
+    { id: 'peak_hours_analysis', category: 'analisa', title: 'Waktu Teramai Konter (Peak Hours)', desc: 'Analisa distribusi jumlah transaksi dan omzet per jam operasional (00:00 - 23:59).', needsDate: true, filterType: 'NONE', source: 'sales-report', hasChart: true },
+    { id: 'price_history', category: 'analisa', title: 'Histori Perubahan Harga HP & Aksesoris', desc: 'Catatan riwayat perubahan harga modal dan harga jual unit dari waktu ke waktu.', needsDate: true, filterType: 'NONE', source: 'backend_report' },
+    { id: 'stock_mutation', category: 'analisa', title: 'Mutasi Stok Unit HP & Aksesoris', desc: 'Pergerakan stok awal, unit masuk, penjualan keluar, penyesuaian, dan stok akhir.', needsDate: true, filterType: 'CATEGORY', source: 'hybrid_products' },
+    { id: 'member_point_mutation', category: 'analisa', title: 'Mutasi Poin Pelanggan VIP', desc: 'Rekap perolehan poin dari belanja dan penukaran (redeem) poin oleh pelanggan.', needsDate: true, filterType: 'NONE', source: 'hybrid_members' },
 
     // ================= 5. DATA & LOG =================
-    { id: 'list_sales', category: 'data', title: 'Daftar Penjualan', desc: 'Tabel master seluruh transaksi penjualan beserta status pembayaran.', needsDate: true, filterType: 'NONE', source: 'sales-report' },
-    { id: 'list_products', category: 'data', title: 'Daftar Barang', desc: 'Katalog lengkap seluruh barang aktif, barcode, kategori, harga modal, harga jual, dan stok.', needsDate: false, filterType: 'CATEGORY', source: 'cache_products' },
-    { id: 'list_users', category: 'data', title: 'Daftar Pengguna', desc: 'Daftar akun pengguna sistem (Admin, Kasir, Gudang) beserta hak aksesnya.', needsDate: false, filterType: 'NONE', source: 'cache_users' },
-    { id: 'list_customers', category: 'data', title: 'Daftar Pelanggan', desc: 'Database lengkap member/pelanggan, nomor HP, level tier, total belanja, dan saldo poin.', needsDate: false, filterType: 'NONE', source: 'cache_members' },
-    { id: 'list_suppliers', category: 'data', title: 'Daftar Pemasok', desc: 'Database pemasok/distributor lengkap dengan kontak, alamat, dan termin pembayaran.', needsDate: false, filterType: 'NONE', source: 'cache_suppliers' },
-    { id: 'list_stock_adj', category: 'data', title: 'Daftar Penyesuaian Stok', desc: 'Rekap dokumen stok opname dan penyesuaian selisih barang di gudang/toko.', needsDate: true, filterType: 'NONE', source: 'backend_report' },
+    { id: 'list_sales', category: 'data', title: 'Daftar Transaksi Penjualan', desc: 'Tabel master seluruh nota penjualan beserta status pembayaran.', needsDate: true, filterType: 'NONE', source: 'sales-report' },
+    { id: 'list_products', category: 'data', title: 'Daftar Stok Unit HP, IMEI & Aksesoris', desc: 'Katalog lengkap seluruh stok aktif, IMEI/barcode, kategori, harga modal, harga jual, dan stok.', needsDate: false, filterType: 'CATEGORY', source: 'cache_products' },
+    { id: 'list_users', category: 'data', title: 'Daftar Pengguna & Staf Konter', desc: 'Daftar akun pengguna sistem (Owner, Kepala Konter, Kasir, Gudang) beserta hak aksesnya.', needsDate: false, filterType: 'NONE', source: 'cache_users' },
+    { id: 'list_customers', category: 'data', title: 'Daftar Pelanggan VIP & Reseller', desc: 'Database lengkap pelanggan, nomor HP/WA, level tier (Reguler/VIP/Reseller), dan saldo poin.', needsDate: false, filterType: 'NONE', source: 'cache_members' },
+    { id: 'list_suppliers', category: 'data', title: 'Daftar Distributor / Pemasok', desc: 'Database distributor resmi & pemasok aksesoris lengkap dengan kontak dan alamat.', needsDate: false, filterType: 'NONE', source: 'cache_suppliers' },
+    { id: 'list_stock_adj', category: 'data', title: 'Daftar Stok Opname & Penyesuaian', desc: 'Rekap dokumen stok opname unit HP/IMEI dan penyesuaian selisih barang di etalase/gudang.', needsDate: true, filterType: 'NONE', source: 'backend_report' },
     { id: 'detail_stock_adj', category: 'data', title: 'Rincian Penyesuaian Stok', desc: 'Detail item per item yang mengalami penambahan atau pengurangan saat stok opname.', needsDate: true, filterType: 'NONE', source: 'backend_report' },
-    { id: 'list_goods_receipt', category: 'data', title: 'Daftar Penerimaan Barang (PO)', desc: 'Rekap transaksi pembelian / barang masuk dari pemasok.', needsDate: true, filterType: 'SUPPLIER', source: 'backend_report' },
-    { id: 'detail_goods_receipt', category: 'data', title: 'Rincian Penerimaan Barang', desc: 'Detail kuantitas dan harga beli per barang dari setiap faktur penerimaan pemasok.', needsDate: true, filterType: 'SUPPLIER', source: 'backend_report' },
-    { id: 'list_promos', category: 'data', title: 'Daftar Promo', desc: 'Daftar aturan promo, diskon, dan masa berlaku promosi di toko.', needsDate: false, filterType: 'NONE', source: 'backend_report' },
-    { id: 'list_categories', category: 'data', title: 'Daftar Kategori Barang', desc: 'Daftar seluruh kategori produk beserta jumlah SKU di setiap kategori.', needsDate: false, filterType: 'NONE', source: 'cache_products' },
-    { id: 'list_login_logs', category: 'data', title: 'Daftar Login Pengguna', desc: 'Log aktivitas login/logout pengguna ke dalam aplikasi kasir dan backoffice.', needsDate: true, filterType: 'NONE', source: 'backend_report' }
+    { id: 'list_goods_receipt', category: 'data', title: 'Daftar Pembelian Unit / Barang Masuk (PO)', desc: 'Rekap transaksi kulakan / barang masuk dari distributor.', needsDate: true, filterType: 'SUPPLIER', source: 'backend_report' },
+    { id: 'detail_goods_receipt', category: 'data', title: 'Rincian Pembelian Unit / Barang Masuk', desc: 'Detail kuantitas dan harga kulakan per unit dari setiap faktur distributor.', needsDate: true, filterType: 'SUPPLIER', source: 'backend_report' },
+    { id: 'list_promos', category: 'data', title: 'Daftar Aturan Promo & Bundling', desc: 'Daftar aturan promo HP, bundling aksesoris, dan masa berlaku promosi di konter.', needsDate: false, filterType: 'NONE', source: 'backend_report' },
+    { id: 'list_categories', category: 'data', title: 'Daftar Kategori Produk Konter', desc: 'Daftar seluruh kategori produk beserta jumlah SKU di setiap kategori.', needsDate: false, filterType: 'NONE', source: 'cache_products' },
+    { id: 'list_login_logs', category: 'data', title: 'Daftar Log Login Staf', desc: 'Log aktivitas login/logout staf ke dalam terminal kasir dan backoffice.', needsDate: true, filterType: 'NONE', source: 'backend_report' }
 ];
 
 let ACTIVE_REPORT_CATEGORY = 'penjualan';
@@ -278,12 +278,12 @@ function setupExtraFilterDropdown(filterType, selectedVal = 'ALL') {
     let optionsHtml = '<option value="ALL">Semua</option>';
 
     if (filterType === 'CATEGORY') {
-        label.textContent = 'Kategori Barang';
+        label.textContent = 'Kategori Produk';
         const products = (typeof MASTER_PRODUCTS_CACHE !== 'undefined' && Array.isArray(MASTER_PRODUCTS_CACHE)) ? MASTER_PRODUCTS_CACHE : [];
         const cats = [...new Set(products.map(p => p.category || p.kategori).filter(Boolean))].sort();
         cats.forEach(c => { optionsHtml += `<option value="${c}">${c}</option>`; });
     } else if (filterType === 'SUPPLIER') {
-        label.textContent = 'Pemasok';
+        label.textContent = 'Distributor / Pemasok';
         const sups = (typeof GUDANG_SUPPLIERS_CACHE !== 'undefined' && Array.isArray(GUDANG_SUPPLIERS_CACHE)) ? GUDANG_SUPPLIERS_CACHE : [];
         sups.forEach(s => {
             const name = s.name || s.nama || s;
@@ -315,19 +315,17 @@ async function runActiveReport() {
     tfoot.innerHTML = '';
     kpiBox.innerHTML = '';
     chartBox.style.display = 'none';
-    tbody.innerHTML = `<tr><td colspan="8" style="text-align:center; padding:36px; color:#64748b;">⏳ Sedang memuat dan menghitung data laporan...</td></tr>`;
+    tbody.innerHTML = `<tr><td colspan="8" style="text-align:center; padding:36px; color:#64748b;">⏳ Sedang memuat dan menghitung data laporan konter...</td></tr>`;
 
     const startDate = document.getElementById('rv-start-date').value;
     const endDate = document.getElementById('rv-end-date').value;
     const extraFilter = document.getElementById('rv-filter-select').value;
 
-    // 1. LAPORAN BERBASIS CACHE MASTER
     if (ACTIVE_REPORT_DEF.source.startsWith('cache_')) {
         buildMasterCacheReport(ACTIVE_REPORT_DEF.id, extraFilter);
         return;
     }
 
-    // 2. LAPORAN BERBASIS ENDPOINT finance/sales-report
     if (ACTIVE_REPORT_DEF.source === 'sales-report' || ACTIVE_REPORT_DEF.source.startsWith('hybrid_')) {
         callAdminApi('finance/sales-report', { startDate, endDate }, function(rep) {
             buildSalesAndHybridReport(ACTIVE_REPORT_DEF.id, rep, { startDate, endDate, extraFilter });
@@ -335,7 +333,6 @@ async function runActiveReport() {
         return;
     }
 
-    // 3. LAPORAN ENDPOINT KHUSUS BACKEND reports/generate
     callAdminApi('reports/generate', {
         reportId: ACTIVE_REPORT_DEF.id,
         startDate: startDate,
@@ -373,7 +370,7 @@ function buildMasterCacheReport(reportId, extraFilter) {
         const totalAsset = list.reduce((acc, p) => acc + ((Number(p.costPrice || p.modal || 0)) * (Number(p.stock || p.stok || 0))), 0);
         const totalStock = list.reduce((acc, p) => acc + (Number(p.stock || p.stok || 0)), 0);
 
-        const cols = ['Kode / Barcode', 'Nama Barang', 'Kategori', 'Satuan', 'Harga Modal', 'Harga Jual', 'Stok', 'Nilai Aset'];
+        const cols = ['IMEI / Barcode', 'Tipe HP / Nama Produk', 'Kategori', 'Satuan', 'Harga Modal', 'Harga Jual', 'Stok', 'Nilai Aset'];
         const rows = list.map(p => {
             const modal = Number(p.costPrice || p.modal || 0);
             const jual = Number(p.price || p.harga || 0);
@@ -381,8 +378,8 @@ function buildMasterCacheReport(reportId, extraFilter) {
             return [
                 p.barcode || p.code || p.id || '-',
                 p.name || p.nama || '-',
-                p.category || p.kategori || 'Umum',
-                p.unit || p.satuan || 'Pcs',
+                p.category || p.kategori || 'Smartphone',
+                p.unit || p.satuan || 'UNIT',
                 fmtRp(modal),
                 fmtRp(jual),
                 stok.toLocaleString('id-ID'),
@@ -391,7 +388,7 @@ function buildMasterCacheReport(reportId, extraFilter) {
         });
 
         renderReportResultTable(cols, rows, [
-            { label: 'Total SKU Barang', value: list.length.toLocaleString('id-ID') },
+            { label: 'Total SKU / Tipe', value: list.length.toLocaleString('id-ID') },
             { label: 'Total Fisik Stok', value: totalStock.toLocaleString('id-ID') },
             { label: 'Total Nilai Aset Modal', value: fmtRp(totalAsset) }
         ]);
@@ -406,7 +403,7 @@ function buildMasterCacheReport(reportId, extraFilter) {
             map[cat].stock += Number(p.stock || p.stok || 0);
             map[cat].asset += Number(p.costPrice || p.modal || 0) * Number(p.stock || p.stok || 0);
         });
-        const cols = ['Nama Kategori', 'Jumlah SKU', 'Total Stok Unit', 'Total Nilai Modal'];
+        const cols = ['Nama Kategori', 'Jumlah Tipe/SKU', 'Total Stok Unit', 'Total Nilai Modal'];
         const rows = Object.keys(map).sort().map(k => [
             k,
             map[k].count.toLocaleString('id-ID'),
@@ -419,22 +416,22 @@ function buildMasterCacheReport(reportId, extraFilter) {
     }
     else if (reportId === 'list_customers') {
         const list = MEMBERS_CACHE || [];
-        const cols = ['ID / Kode', 'Nama Pelanggan', 'No. HP / WA', 'Tier / Level', 'Total Belanja', 'Saldo Poin'];
+        const cols = ['ID / Kode', 'Nama Pelanggan / Konter', 'No. HP / WA', 'Tier / Level', 'Total Belanja', 'Saldo Poin'];
         const rows = list.map(m => [
             m.id || m.memberId || '-',
             m.name || m.nama || '-',
             m.phone || m.hp || '-',
-            m.tier || m.level || 'Reguler',
+            m.tier || m.level || 'REGULAR',
             fmtRp(m.totalSpent || m.totalBelanja || 0),
             (Number(m.points || m.poin || 0)).toLocaleString('id-ID')
         ]);
         renderReportResultTable(cols, rows, [
-            { label: 'Total Pelanggan Terdaftar', value: list.length.toLocaleString('id-ID') }
+            { label: 'Total Pelanggan & Reseller', value: list.length.toLocaleString('id-ID') }
         ]);
     }
     else if (reportId === 'list_suppliers') {
         const list = GUDANG_SUPPLIERS_CACHE || [];
-        const cols = ['Kode', 'Nama Pemasok', 'Kontak / PIC', 'No. Telepon', 'Alamat'];
+        const cols = ['Kode', 'Nama Distributor / Pemasok', 'Kontak / PIC', 'No. Telepon', 'Alamat'];
         const rows = list.map(s => [
             s.id || s.code || '-',
             s.name || s.nama || '-',
@@ -443,7 +440,7 @@ function buildMasterCacheReport(reportId, extraFilter) {
             s.address || s.alamat || '-'
         ]);
         renderReportResultTable(cols, rows, [
-            { label: 'Total Pemasok', value: list.length.toLocaleString('id-ID') }
+            { label: 'Total Distributor', value: list.length.toLocaleString('id-ID') }
         ]);
     }
     else if (reportId === 'list_users') {
@@ -456,7 +453,7 @@ function buildMasterCacheReport(reportId, extraFilter) {
             u.status || 'Aktif'
         ]);
         renderReportResultTable(cols, rows, [
-            { label: 'Total Pengguna', value: list.length }
+            { label: 'Total Staf Konter', value: list.length }
         ]);
     }
 }
@@ -469,7 +466,7 @@ function buildSalesAndHybridReport(reportId, res, opts) {
     const itemsSold = Array.isArray(res.items) ? res.items : extractItemsFromTransactions(transactions);
 
     if (reportId === 'sales_summary' || reportId === 'sales_chart') {
-        const cols = ['Tanggal', 'Jumlah Transaksi', 'Omzet Kotor', 'Diskon', 'Omzet Bersih', 'HPP / Modal', 'Laba Kotor'];
+        const cols = ['Tanggal', 'Jumlah Nota', 'Omzet Kotor', 'Diskon', 'Omzet Bersih', 'HPP / Modal', 'Laba Kotor'];
         const rows = daily.map(d => {
             const gross = Number(d.gross || d.total || 0);
             const disc = Number(d.discount || 0);
@@ -492,7 +489,7 @@ function buildSalesAndHybridReport(reportId, res, opts) {
         const totalTrx = Number(summary.totalTransactions || transactions.length || 0);
 
         renderReportResultTable(cols, rows, [
-            { label: 'Total Transaksi', value: totalTrx.toLocaleString('id-ID') },
+            { label: 'Total Nota Transaksi', value: totalTrx.toLocaleString('id-ID') },
             { label: 'Omzet Bersih', value: fmtRp(totalNet) },
             { label: 'Total Diskon', value: fmtRp(summary.totalDiscount || 0) },
             { label: 'Laba Kotor', value: fmtRp(totalProfit) }
@@ -522,12 +519,12 @@ function buildSalesAndHybridReport(reportId, res, opts) {
         else if (reportId === 'top_freq_items') list.sort((a, b) => b.freq - a.freq);
         else list.sort((a, b) => b.revenue - a.revenue);
 
-        const cols = ['Peringkat', 'Kode', 'Nama Barang', 'Kategori', 'Frekuensi Struk', 'Qty Terjual', 'Diskon', 'Total Omzet', 'Laba Kotor'];
+        const cols = ['Peringkat', 'IMEI / Kode', 'Tipe HP / Nama Produk', 'Kategori', 'Frekuensi Nota', 'Qty Terjual', 'Diskon', 'Total Omzet', 'Laba Kotor'];
         const rows = list.map((it, i) => [
             `#${i + 1}`,
             it.code || '-',
             it.name || '-',
-            it.category || 'Umum',
+            it.category || 'Smartphone',
             it.freq.toLocaleString('id-ID') + 'x',
             it.qty.toLocaleString('id-ID'),
             fmtRp(it.discount),
@@ -536,9 +533,9 @@ function buildSalesAndHybridReport(reportId, res, opts) {
         ]);
 
         renderReportResultTable(cols, rows, [
-            { label: 'Jumlah Jenis Barang', value: list.length.toLocaleString('id-ID') },
+            { label: 'Jumlah Jenis Produk', value: list.length.toLocaleString('id-ID') },
             { label: 'Total Unit Terjual', value: list.reduce((a, b) => a + b.qty, 0).toLocaleString('id-ID') },
-            { label: 'Total Omzet Barang', value: fmtRp(list.reduce((a, b) => a + b.revenue, 0)) }
+            { label: 'Total Omzet Produk', value: fmtRp(list.reduce((a, b) => a + b.revenue, 0)) }
         ]);
         return;
     }
@@ -555,14 +552,14 @@ function buildSalesAndHybridReport(reportId, res, opts) {
             unsold = unsold.filter(p => (p.category || p.kategori) === opts.extraFilter);
         }
 
-        const cols = ['Kode', 'Nama Barang', 'Kategori', 'Stok Tersedia', 'Harga Modal', 'Nilai Modal Tertahan'];
+        const cols = ['IMEI / Kode', 'Tipe HP / Nama Produk', 'Kategori', 'Stok Tersedia', 'Harga Modal', 'Nilai Modal Tertahan'];
         const rows = unsold.map(p => {
             const stok = Number(p.stock || p.stok || 0);
             const modal = Number(p.costPrice || p.modal || 0);
             return [
                 p.barcode || p.code || '-',
                 p.name || p.nama || '-',
-                p.category || p.kategori || 'Umum',
+                p.category || p.kategori || 'Smartphone',
                 stok.toLocaleString('id-ID'),
                 fmtRp(modal),
                 fmtRp(stok * modal)
@@ -570,7 +567,7 @@ function buildSalesAndHybridReport(reportId, res, opts) {
         });
 
         renderReportResultTable(cols, rows, [
-            { label: 'Barang Tidak Terjual', value: unsold.length.toLocaleString('id-ID') + ' SKU' },
+            { label: 'Stok Belum Terjual', value: unsold.length.toLocaleString('id-ID') + ' SKU' },
             { label: 'Total Modal Tertahan', value: fmtRp(unsold.reduce((a, p) => a + (Number(p.stock || p.stok || 0) * Number(p.costPrice || p.modal || 0)), 0)) }
         ]);
         return;
@@ -579,14 +576,14 @@ function buildSalesAndHybridReport(reportId, res, opts) {
     if (reportId === 'sales_by_category') {
         const catMap = {};
         itemsSold.forEach(it => {
-            const c = it.category || 'Umum';
+            const c = it.category || 'Smartphone';
             if (!catMap[c]) catMap[c] = { qty: 0, revenue: 0, profit: 0 };
             catMap[c].qty += it.qty;
             catMap[c].revenue += it.revenue;
             catMap[c].profit += it.profit;
         });
         const totalRev = Object.values(catMap).reduce((a, b) => a + b.revenue, 0) || 1;
-        const cols = ['Kategori Barang', 'Qty Terjual', 'Total Omzet', 'Kontribusi (%)', 'Laba Kotor'];
+        const cols = ['Kategori Produk', 'Qty Terjual', 'Total Omzet', 'Kontribusi (%)', 'Laba Kotor'];
         const rows = Object.keys(catMap).sort((a, b) => catMap[b].revenue - catMap[a].revenue).map(c => [
             c,
             catMap[c].qty.toLocaleString('id-ID'),
@@ -604,7 +601,7 @@ function buildSalesAndHybridReport(reportId, res, opts) {
     if (reportId === 'sales_by_cashier' || reportId === 'receipt_by_cashier') {
         const map = {};
         transactions.forEach(t => {
-            const cashier = t.cashier || t.kasir || t.user || 'Kasir Utama';
+            const cashier = t.cashier || t.kasir || t.user || 'Kasir Konter';
             const pay = (t.paymentMethod || t.metodeBayar || 'Tunai').toUpperCase();
             const amt = Number(t.total || t.grandTotal || 0);
             if (!map[cashier]) map[cashier] = { count: 0, cash: 0, nonCash: 0, total: 0 };
@@ -613,7 +610,7 @@ function buildSalesAndHybridReport(reportId, res, opts) {
             if (pay.includes('TUNAI') || pay.includes('CASH')) map[cashier].cash += amt;
             else map[cashier].nonCash += amt;
         });
-        const cols = ['Nama Kasir', 'Jumlah Struk', 'Penerimaan Tunai', 'Penerimaan Non-Tunai', 'Total Penjualan'];
+        const cols = ['Nama Kasir', 'Jumlah Nota', 'Penerimaan Tunai', 'Penerimaan Non-Tunai', 'Total Penjualan'];
         const rows = Object.keys(map).map(k => [
             k,
             map[k].count.toLocaleString('id-ID'),
@@ -638,7 +635,7 @@ function buildSalesAndHybridReport(reportId, res, opts) {
             map[pay].total += amt;
         });
         const grand = Object.values(map).reduce((a, b) => a + b.total, 0) || 1;
-        const cols = ['Metode / Tipe Pembayaran', 'Jumlah Transaksi', 'Total Nominal', 'Porsi (%)'];
+        const cols = ['Metode / Channel Pembayaran', 'Jumlah Transaksi', 'Total Nominal', 'Porsi (%)'];
         const rows = Object.keys(map).sort((a, b) => map[b].total - map[a].total).map(p => [
             p,
             map[p].count.toLocaleString('id-ID'),
@@ -646,7 +643,7 @@ function buildSalesAndHybridReport(reportId, res, opts) {
             ((map[p].total / grand) * 100).toFixed(1) + '%'
         ]);
         renderReportResultTable(cols, rows, [
-            { label: 'Total Metode Digunakan', value: rows.length },
+            { label: 'Total Channel Digunakan', value: rows.length },
             { label: 'Total Uang Masuk', value: fmtRp(grand) }
         ]);
         return;
@@ -655,7 +652,7 @@ function buildSalesAndHybridReport(reportId, res, opts) {
     if (reportId === 'sales_by_customer' || reportId === 'customer_visit_freq') {
         const map = {};
         transactions.forEach(t => {
-            const cust = t.customerName || t.pelanggan || 'Pelanggan Umum';
+            const cust = t.customerName || t.pelanggan || 'Pembeli Umum';
             const amt = Number(t.total || t.grandTotal || 0);
             if (!map[cust]) map[cust] = { visits: 0, total: 0, lastDate: t.date || '-' };
             map[cust].visits += 1;
@@ -663,7 +660,7 @@ function buildSalesAndHybridReport(reportId, res, opts) {
             if (t.date) map[cust].lastDate = t.date;
         });
         const keys = Object.keys(map).sort((a, b) => reportId === 'customer_visit_freq' ? map[b].visits - map[a].visits : map[b].total - map[a].total);
-        const cols = ['Nama Pelanggan', 'Frekuensi Kunjungan', 'Total Belanja', 'Rata-rata per Struk', 'Kunjungan Terakhir'];
+        const cols = ['Nama Pelanggan / Reseller', 'Frekuensi Transaksi', 'Total Belanja', 'Rata-rata per Nota', 'Transaksi Terakhir'];
         const rows = keys.map(c => [
             c,
             map[c].visits.toLocaleString('id-ID') + 'x',
@@ -694,7 +691,7 @@ function buildSalesAndHybridReport(reportId, res, opts) {
         });
 
         const busiest = [...hours].sort((a, b) => b.count - a.count)[0];
-        const cols = ['Rentang Jam', 'Jumlah Transaksi', 'Total Omzet', 'Rata-rata Nilai Struk'];
+        const cols = ['Rentang Jam', 'Jumlah Nota', 'Total Omzet', 'Rata-rata Nilai Nota'];
         const rows = hours.filter(h => h.count > 0).map(h => [
             h.hour,
             h.count.toLocaleString('id-ID'),
@@ -704,7 +701,7 @@ function buildSalesAndHybridReport(reportId, res, opts) {
 
         renderReportResultTable(cols, rows, [
             { label: 'Jam Paling Ramai', value: busiest && busiest.count > 0 ? busiest.hour : '-' },
-            { label: 'Transaksi di Jam Puncak', value: busiest ? busiest.count + ' struk' : '0' }
+            { label: 'Transaksi di Jam Puncak', value: busiest ? busiest.count + ' nota' : '0' }
         ]);
 
         renderReportBarChart(
@@ -722,7 +719,7 @@ function buildSalesAndHybridReport(reportId, res, opts) {
         filteredTrx = filteredTrx.filter(t => Number(t.discount || t.diskon || 0) > 0);
     }
 
-    const cols = ['No. Faktur / Struk', 'Tanggal & Waktu', 'Kasir', 'Pelanggan', 'Metode Bayar', 'Diskon', 'Total Bayar'];
+    const cols = ['No. Nota / Faktur', 'Tanggal & Waktu', 'Kasir', 'Pelanggan', 'Metode Bayar', 'Diskon', 'Total Bayar'];
     const rows = filteredTrx.map(t => [
         t.invoice || t.id || t.noStruk || '-',
         `${t.date || '-'} ${t.time || ''}`.trim(),
@@ -734,7 +731,7 @@ function buildSalesAndHybridReport(reportId, res, opts) {
     ]);
 
     renderReportResultTable(cols, rows, [
-        { label: 'Jumlah Transaksi', value: filteredTrx.length.toLocaleString('id-ID') },
+        { label: 'Jumlah Nota', value: filteredTrx.length.toLocaleString('id-ID') },
         { label: 'Total Diskon Diberikan', value: fmtRp(filteredTrx.reduce((a, t) => a + Number(t.discount || t.diskon || 0), 0)) },
         { label: 'Total Nilai Transaksi', value: fmtRp(filteredTrx.reduce((a, t) => a + Number(t.total || t.grandTotal || 0), 0)) }
     ]);
@@ -745,12 +742,12 @@ function extractItemsFromTransactions(transactions) {
     transactions.forEach(t => {
         const items = Array.isArray(t.items) ? t.items : [];
         items.forEach(it => {
-            const key = it.code || it.name || 'Item';
+            const key = it.code || it.barcode || it.name || 'Item';
             if (!map[key]) {
                 map[key] = {
-                    code: it.code || '-',
+                    code: it.code || it.barcode || '-',
                     name: it.name || key,
-                    category: it.category || 'Umum',
+                    category: it.category || 'Smartphone',
                     freq: 0,
                     qty: 0,
                     discount: 0,
@@ -761,7 +758,7 @@ function extractItemsFromTransactions(transactions) {
             const q = Number(it.qty || 1);
             const price = Number(it.price || 0);
             const cost = Number(it.costPrice || it.modal || 0);
-            const disc = Number(it.discount || 0);
+            const disc = Number(it.discount || it.disc_nominal || 0);
             const rev = Number(it.subtotal || (price * q - disc));
 
             map[key].freq += 1;
@@ -859,7 +856,7 @@ function exportActiveReportCSV() {
     const a = document.createElement('a');
     const dateTag = new Date().toISOString().slice(0, 10);
     a.href = url;
-    a.download = `Laporan_${ACTIVE_REPORT_DEF.id}_${dateTag}.csv`;
+    a.download = `Laporan_DanishCell_${ACTIVE_REPORT_DEF.id}_${dateTag}.csv`;
     a.click();
     URL.revokeObjectURL(url);
 }
@@ -867,7 +864,7 @@ function exportActiveReportCSV() {
 function printActiveReport() {
     if (!ACTIVE_REPORT_DEF) return;
 
-    const storeName = (document.getElementById('sidebar-store-name')?.textContent || 'DANISH POS').trim();
+    const storeName = (document.getElementById('sidebar-store-name')?.textContent || 'DANISH CELL POS').trim();
     const startDate = document.getElementById('rv-start-date').value;
     const endDate = document.getElementById('rv-end-date').value;
 
