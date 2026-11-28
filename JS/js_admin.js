@@ -1593,6 +1593,638 @@ function printMemberList() {
   `);
   win.document.close();
 }
+
+/* ==========================================================================
+   MODUL ETALASE, STOK, DISTRIBUTOR, PENERIMAAN MULTI-ITEM, MUTASI & REPACK
+   ========================================================================== */
+
+let gudangSuppliersCache = [];
+let gudangHistoryCache = [];
+let penerimaanRows = [];
+
+// Jembatan otomatis ke fungsi API yang ada di js_api.js
+async function _gudangApiCall(route, payload = {}) {
+  if (typeof apiCall === 'function') return await apiCall(route, payload);
+  if (typeof callApi === 'function') return await callApi(route, payload);
+  if (typeof apiPost === 'function') return await apiPost(route, payload);
+  if (typeof apiRequest === 'function') return await apiRequest(route, payload);
+  if (typeof postApi === 'function') return await postApi(route, payload);
+
+  // Fallback langsung jika nama fungsi di js_api.js berbeda
+  const url = (typeof API_URL !== 'undefined' && API_URL) ||
+              (typeof GAS_URL !== 'undefined' && GAS_URL) ||
+              localStorage.getItem('GAS_API_URL') ||
+              localStorage.getItem('API_URL') || '';
+  if (!url) throw new Error('Fungsi API di js_api.js tidak ditemukan.');
+
+  const token = localStorage.getItem('POS_TOKEN') || localStorage.getItem('token') || '';
+  const toko = localStorage.getItem('POS_TOKO') || localStorage.getItem('kode_toko') || '';
+  const resp = await fetch(url, {
+    method: 'POST',
+    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+    body: JSON.stringify({ route, action: route, token, kode_toko: toko, ...payload })
+  });
+  return await resp.json();
+}
+
+function _getCatalogItemsSafe() {
+  if (typeof catalogCache !== 'undefined' && Array.isArray(catalogCache)) return catalogCache;
+  if (typeof window !== 'undefined' && Array.isArray(window.catalogCache)) return window.catalogCache;
+  return [];
+}
+
+function _findCatalogItemByQuery(q) {
+  const key = String(q || '').trim().toLowerCase();
+  if (!key) return null;
+  const items = _getCatalogItemsSafe();
+  return items.find(p =>
+    String(p.sku || '').toLowerCase() === key ||
+    String(p.barcode || '').toLowerCase() === key ||
+    String(p.plu || '').toLowerCase() === key ||
+    String(p.nama || '').toLowerCase() === key
+  ) || items.find(p =>
+    String(p.sku || '').toLowerCase().includes(key) ||
+    String(p.barcode || '').toLowerCase().includes(key) ||
+    String(p.nama || '').toLowerCase().includes(key)
+  ) || null;
+}
+
+function _formatRpGudang(num) {
+  return 'Rp ' + Number(num || 0).toLocaleString('id-ID');
+}
+
+function _toggleLoaderSafe(show, title, sub) {
+  if (show && typeof showGlobalLoading === 'function') {
+    showGlobalLoading(title || 'Memproses Data...', sub || 'Menyinkronkan ke server...');
+  } else if (!show && typeof hideGlobalLoading === 'function') {
+    hideGlobalLoading();
+  }
+}
+
+/* --------------------------------------------------------------------------
+   1. LOAD OVERVIEW TAB GUDANG (DISTRIBUTOR, RIWAYAT & MONITORING STOK)
+   -------------------------------------------------------------------------- */
+async function loadGudangOverview() {
+  try {
+    const resSup = await _gudangApiCall('supplier/list', {});
+    if (resSup && resSup.ok) {
+      gudangSuppliersCache = resSup.suppliers || resSup.data || [];
+      renderGudangPemasokTable();
+      populateAllSupplierDropdowns();
+    }
+
+    const resHist = await _gudangApiCall('inventory/history', { limit: 50 }).catch(() => null);
+    if (resHist && resHist.ok) {
+      gudangHistoryCache = resHist.history || resHist.data || [];
+      renderGudangHistoryTable();
+    } else {
+      const tbodyHist = document.getElementById('gudangHistoryTableBody');
+      if (tbodyHist) {
+        tbodyHist.innerHTML = '<tr><td colspan="4" style="text-align:center; color:var(--text-muted);">Belum ada riwayat mutasi stok terbaru.</td></tr>';
+      }
+    }
+
+    filterGudangStockTable();
+  } catch (err) {
+    console.error('loadGudangOverview error:', err);
+  }
+}
+
+function populateAllSupplierDropdowns() {
+  const optionsHtml = gudangSuppliersCache.length
+    ? gudangSuppliersCache.map(s => `<option value="${s.id || s.kode}">${s.nama} (${s.kode || s.id})</option>`).join('')
+    : '<option value="">-- Belum Ada Distributor --</option>';
+
+  ['rcvSupplierId', 'purSupplierId'].forEach(elId => {
+    const sel = document.getElementById(elId);
+    if (sel) sel.innerHTML = optionsHtml;
+  });
+
+  const modalBody = document.getElementById('modalSuppliersListBody');
+  if (modalBody) {
+    if (!gudangSuppliersCache.length) {
+      modalBody.innerHTML = '<tr><td colspan="5" style="text-align:center; color:var(--text-muted);">Belum ada data distributor.</td></tr>';
+    } else {
+      modalBody.innerHTML = gudangSuppliersCache.map(s => `
+        <tr>
+          <td><strong>${s.kode || s.id || '-'}</strong></td>
+          <td>${s.nama || '-'}</td>
+          <td>${s.telp || '-'} ${s.pic ? '(' + s.pic + ')' : ''}</td>
+          <td>${s.termin || 0} Hari</td>
+          <td style="color:${Number(s.hutang || 0) > 0 ? 'var(--red)' : 'inherit'}; font-weight:700;">${_formatRpGudang(s.hutang || 0)}</td>
+        </tr>
+      `).join('');
+    }
+  }
+
+  const tabSupBody = document.getElementById('suppliersTableBody');
+  if (tabSupBody) {
+    if (!gudangSuppliersCache.length) {
+      tabSupBody.innerHTML = '<tr><td colspan="6" style="text-align:center; color:var(--text-muted);">Belum ada data distributor.</td></tr>';
+    } else {
+      tabSupBody.innerHTML = gudangSuppliersCache.map(s => `
+        <tr>
+          <td><strong>${s.kode || s.id || '-'}</strong></td>
+          <td>${s.nama || '-'}</td>
+          <td>${s.telp || '-'} ${s.pic ? '• ' + s.pic : ''}</td>
+          <td>${s.termin || 0} Hari</td>
+          <td style="color:${Number(s.hutang || 0) > 0 ? 'var(--red)' : 'var(--primary)'}; font-weight:700;">${_formatRpGudang(s.hutang || 0)}</td>
+          <td><button type="button" class="btn btn-blue btn-sm" onclick="openPenerimaanBarangModal('${s.id || s.kode}')">+ Kulakan</button></td>
+        </tr>
+      `).join('');
+    }
+  }
+}
+
+function renderGudangPemasokTable() {
+  const tbody = document.getElementById('gudangPemasokTableBody');
+  if (!tbody) return;
+
+  const q = (document.getElementById('gudangSupSearch')?.value || '').trim().toLowerCase();
+  const filtered = gudangSuppliersCache.filter(s =>
+    !q ||
+    String(s.nama || '').toLowerCase().includes(q) ||
+    String(s.kode || s.id || '').toLowerCase().includes(q) ||
+    String(s.telp || '').toLowerCase().includes(q) ||
+    String(s.pic || '').toLowerCase().includes(q)
+  );
+
+  if (!filtered.length) {
+    tbody.innerHTML = '<tr><td colspan="4" style="text-align:center; color:var(--text-muted);">Data distributor tidak ditemukan.</td></tr>';
+    return;
+  }
+
+  tbody.innerHTML = filtered.map(s => `
+    <tr>
+      <td><strong>${s.kode || s.id || '-'}</strong></td>
+      <td>${s.nama || '-'}</td>
+      <td>${s.telp || '-'}${s.pic ? '<br><small style="color:var(--text-muted);">PIC: ' + s.pic + '</small>' : ''}</td>
+      <td>
+        <button type="button" class="btn btn-green btn-sm" onclick="openPenerimaanBarangModal('${s.id || s.kode}')">Kulakan</button>
+      </td>
+    </tr>
+  `).join('');
+}
+
+function filterGudangPemasokTable() {
+  renderGudangPemasokTable();
+}
+
+function renderGudangHistoryTable() {
+  const tbody = document.getElementById('gudangHistoryTableBody');
+  if (!tbody) return;
+
+  if (!gudangHistoryCache.length) {
+    tbody.innerHTML = '<tr><td colspan="4" style="text-align:center; color:var(--text-muted);">Belum ada riwayat kulakan / mutasi.</td></tr>';
+    return;
+  }
+
+  tbody.innerHTML = gudangHistoryCache.map(h => `
+    <tr>
+      <td style="font-size:12px;">${h.waktu || h.tanggal || '-'}</td>
+      <td><span class="badge badge-ok">${h.tipe || h.jenis || 'MUTASI'}</span></td>
+      <td>${h.keterangan || h.no_doc || h.sku || '-'}</td>
+      <td>${h.petugas || h.user || '-'}</td>
+    </tr>
+  `).join('');
+}
+
+function filterGudangStockTable() {
+  const tbody = document.getElementById('gudangStockTableBody');
+  if (!tbody) return;
+
+  const q = (document.getElementById('gudangSearchInput')?.value || '').trim().toLowerCase();
+  const statusFilter = document.getElementById('gudangStockFilter')?.value || 'ALL';
+  const items = _getCatalogItemsSafe();
+
+  const filtered = items.filter(p => {
+    const stok = Number(p.stok || 0);
+    const minStok = Number(p.min_stock || p.minStock || 5);
+    if (statusFilter === 'EMPTY' && stok > 0) return false;
+    if (statusFilter === 'LOW' && (stok <= 0 || stok >= minStok)) return false;
+
+    if (!q) return true;
+    return (
+      String(p.sku || '').toLowerCase().includes(q) ||
+      String(p.barcode || '').toLowerCase().includes(q) ||
+      String(p.plu || '').toLowerCase().includes(q) ||
+      String(p.nama || '').toLowerCase().includes(q) ||
+      String(p.kategori || '').toLowerCase().includes(q)
+    );
+  });
+
+  if (!filtered.length) {
+    tbody.innerHTML = '<tr><td colspan="9" style="text-align:center; color:var(--text-muted); padding:20px;">Tidak ada item etalase yang sesuai filter.</td></tr>';
+    return;
+  }
+
+  tbody.innerHTML = filtered.map(p => {
+    const stok = Number(p.stok || 0);
+    const minStok = Number(p.min_stock || p.minStock || 5);
+    let badgeHtml = '<span class="badge badge-ok">Aman</span>';
+    if (stok <= 0) badgeHtml = '<span class="badge badge-danger">Habis</span>';
+    else if (stok < minStok) badgeHtml = '<span class="badge badge-warn">Menipis</span>';
+
+    return `
+      <tr>
+        <td><strong>${p.sku || '-'}</strong></td>
+        <td style="font-family:monospace;">${p.barcode || p.plu || '-'}</td>
+        <td>${p.nama || '-'}</td>
+        <td>${p.kategori || '-'}</td>
+        <td>${p.satuan || 'PCS'}</td>
+        <td>${p.rak || p.lokasi || '-'}</td>
+        <td style="text-align:right; font-weight:800;">${stok}</td>
+        <td>${badgeHtml}</td>
+        <td>
+          <button type="button" class="btn btn-dark btn-sm" onclick="openStockCard('${p.sku}')">Kartu Stok</button>
+        </td>
+      </tr>
+    `;
+  }).join('');
+}
+
+/* --------------------------------------------------------------------------
+   2. MODAL 11: MASTER DISTRIBUTOR (openPemasokModal & submitNewSupplier)
+   -------------------------------------------------------------------------- */
+function openPemasokModal() {
+  const modal = document.getElementById('pemasokModal');
+  if (!modal) return;
+
+  ['supNama', 'supTelp', 'supPic', 'supAlamat'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.value = '';
+  });
+  const elTermin = document.getElementById('supTermin');
+  if (elTermin) elTermin.value = '14';
+
+  populateAllSupplierDropdowns();
+  modal.classList.add('open');
+
+  if (!gudangSuppliersCache.length) {
+    loadGudangOverview();
+  }
+}
+
+async function submitNewSupplier() {
+  const nama = (document.getElementById('supNama')?.value || '').trim();
+  const telp = (document.getElementById('supTelp')?.value || '').trim();
+  const termin = Number(document.getElementById('supTermin')?.value || 14);
+  const pic = (document.getElementById('supPic')?.value || '').trim();
+  const alamat = (document.getElementById('supAlamat')?.value || '').trim();
+
+  if (!nama) {
+    alert('Nama Distributor wajib diisi!');
+    document.getElementById('supNama')?.focus();
+    return;
+  }
+
+  _toggleLoaderSafe(true, 'Menyimpan Distributor...', 'Mendaftarkan distributor baru ke sistem');
+  try {
+    const res = await _gudangApiCall('supplier/save', { nama, telp, termin, pic, alamat });
+    _toggleLoaderSafe(false);
+
+    if (!res || !res.ok) {
+      alert(res?.message || 'Gagal menyimpan data distributor.');
+      return;
+    }
+
+    alert('Distributor berhasil ditambahkan!');
+    ['supNama', 'supTelp', 'supPic', 'supAlamat'].forEach(id => {
+      const el = document.getElementById(id);
+      if (el) el.value = '';
+    });
+    await loadGudangOverview();
+  } catch (err) {
+    _toggleLoaderSafe(false);
+    alert('Terjadi kesalahan saat menyimpan distributor: ' + err.message);
+  }
+}
+
+/* --------------------------------------------------------------------------
+   3. MODAL 12: PENERIMAAN BARANG / KULAKAN MULTI-ITEM
+   -------------------------------------------------------------------------- */
+function openPenerimaanBarangModal(preselectSupplierId) {
+  const modal = document.getElementById('penerimaanBarangModal');
+  if (!modal) return;
+
+  populateAllSupplierDropdowns();
+
+  const selSup = document.getElementById('rcvSupplierId');
+  if (selSup && preselectSupplierId) {
+    selSup.value = preselectSupplierId;
+  }
+
+  const elNoFaktur = document.getElementById('rcvNoFaktur');
+  const elPayMethod = document.getElementById('rcvPayMethod');
+  const elCatatan = document.getElementById('rcvCatatan');
+  const elSearch = document.getElementById('rcvSearchInput');
+
+  if (elNoFaktur) {
+    const now = new Date();
+    const ymd = now.toISOString().slice(0, 10).replace(/-/g, '');
+    elNoFaktur.value = 'DO-' + ymd + '-' + String(Math.floor(100 + Math.random() * 900));
+  }
+  if (elPayMethod) elPayMethod.value = 'TUNAI';
+  if (elCatatan) elCatatan.value = '';
+  if (elSearch) elSearch.value = '';
+
+  penerimaanRows = [];
+  renderPenerimaanTable();
+  modal.classList.add('open');
+
+  if (!gudangSuppliersCache.length) {
+    loadGudangOverview();
+  }
+}
+
+function addPenerimaanItem() {
+  const input = document.getElementById('rcvSearchInput');
+  const q = (input?.value || '').trim();
+  if (!q) return;
+
+  const product = _findCatalogItemByQuery(q);
+  if (!product) {
+    alert('Produk dengan SKU / IMEI / Nama "' + q + '" tidak ditemukan di master katalog.');
+    return;
+  }
+
+  const existing = penerimaanRows.find(r => r.sku === product.sku);
+  if (existing) {
+    existing.qty += 1;
+  } else {
+    penerimaanRows.push({
+      sku: product.sku,
+      nama: product.nama,
+      qty: 1,
+      buy_price: Number(product.harga_modal || product.modal || 0)
+    });
+  }
+
+  if (input) input.value = '';
+  renderPenerimaanTable();
+}
+
+function updatePenerimaanRow(idx, field, val) {
+  if (!penerimaanRows[idx]) return;
+  const num = Math.max(0, Number(val || 0));
+  if (field === 'qty') penerimaanRows[idx].qty = num || 1;
+  if (field === 'buy_price') penerimaanRows[idx].buy_price = num;
+  renderPenerimaanTable();
+}
+
+function removePenerimaanRow(idx) {
+  penerimaanRows.splice(idx, 1);
+  renderPenerimaanTable();
+}
+
+function clearPenerimaanRows() {
+  penerimaanRows = [];
+  renderPenerimaanTable();
+}
+
+function renderPenerimaanTable() {
+  const tbody = document.getElementById('penerimaanTableBody');
+  const totalEl = document.getElementById('rcvGrandTotal');
+  if (!tbody) return;
+
+  if (!penerimaanRows.length) {
+    tbody.innerHTML = '<tr><td colspan="6" style="text-align:center; color:var(--text-muted); padding:16px;">Belum ada item kulakan. Scan IMEI / ketik nama HP di atas lalu tekan Enter.</td></tr>';
+    if (totalEl) totalEl.textContent = 'Rp 0';
+    return;
+  }
+
+  let grandTotal = 0;
+  tbody.innerHTML = penerimaanRows.map((row, idx) => {
+    const sub = Number(row.qty) * Number(row.buy_price);
+    grandTotal += sub;
+    return `
+      <tr>
+        <td><strong>${row.sku}</strong></td>
+        <td>${row.nama}</td>
+        <td>
+          <input type="number" min="1" value="${row.qty}" onchange="updatePenerimaanRow(${idx}, 'qty', this.value)" style="text-align:right; padding:6px;">
+        </td>
+        <td>
+          <input type="number" min="0" value="${row.buy_price}" onchange="updatePenerimaanRow(${idx}, 'buy_price', this.value)" style="text-align:right; padding:6px;">
+        </td>
+        <td style="text-align:right; font-weight:700;">${_formatRpGudang(sub)}</td>
+        <td style="text-align:center;">
+          <button type="button" class="btn btn-red btn-sm" onclick="removePenerimaanRow(${idx})">&#10006;</button>
+        </td>
+      </tr>
+    `;
+  }).join('');
+
+  if (totalEl) totalEl.textContent = _formatRpGudang(grandTotal);
+}
+
+async function submitPenerimaanBarang(keepOpenForNew) {
+  const supplier_id = document.getElementById('rcvSupplierId')?.value || '';
+  const no_faktur = (document.getElementById('rcvNoFaktur')?.value || '').trim();
+  const pay_method = document.getElementById('rcvPayMethod')?.value || 'TUNAI';
+  const catatan = (document.getElementById('rcvCatatan')?.value || '').trim();
+
+  if (!supplier_id) {
+    alert('Pilih Distributor terlebih dahulu!');
+    return;
+  }
+  if (!no_faktur) {
+    alert('Nomor Faktur / Surat Jalan wajib diisi!');
+    document.getElementById('rcvNoFaktur')?.focus();
+    return;
+  }
+  if (!penerimaanRows.length) {
+    alert('Tambahkan minimal 1 unit HP atau barang yang diterima!');
+    document.getElementById('rcvSearchInput')?.focus();
+    return;
+  }
+
+  _toggleLoaderSafe(true, 'Menyimpan Penerimaan...', 'Memperbarui stok etalase & HPP unit');
+  try {
+    const res = await _gudangApiCall('supplier/purchase', {
+      supplier_id,
+      no_faktur,
+      pay_method,
+      catatan,
+      items: penerimaanRows
+    });
+    _toggleLoaderSafe(false);
+
+    if (!res || !res.ok) {
+      alert(res?.message || 'Gagal menyimpan penerimaan kulakan.');
+      return;
+    }
+
+    alert('Penerimaan kulakan berhasil disimpan! Stok dan HPP telah diperbarui.');
+    if (typeof loadMasterCatalog === 'function') await loadMasterCatalog();
+    await loadGudangOverview();
+
+    if (keepOpenForNew) {
+      openPenerimaanBarangModal(supplier_id);
+    } else {
+      closeModal('penerimaanBarangModal');
+    }
+  } catch (err) {
+    _toggleLoaderSafe(false);
+    alert('Error saat menyimpan penerimaan: ' + err.message);
+  }
+}
+
+/* --------------------------------------------------------------------------
+   4. MODAL 13: DOKUMEN GUDANG (LPB / RETUR DOA / MUTASI CABANG)
+   -------------------------------------------------------------------------- */
+function openGudangDocModal() {
+  const modal = document.getElementById('gudangDocModal');
+  if (!modal) return;
+
+  const docType = document.getElementById('gdgDocType');
+  const noDoc = document.getElementById('gdgNoDoc');
+  const targetBranch = document.getElementById('gdgTargetBranch');
+  const sku = document.getElementById('gdgSku');
+  const qty = document.getElementById('gdgQty');
+  const ket = document.getElementById('gdgKet');
+
+  if (docType) docType.value = 'LPB';
+  if (noDoc) {
+    const ymd = new Date().toISOString().slice(0, 10).replace(/-/g, '');
+    noDoc.value = 'DOC-' + ymd + '-' + String(Math.floor(100 + Math.random() * 900));
+  }
+  if (targetBranch) targetBranch.value = '';
+  if (sku) sku.value = '';
+  if (qty) qty.value = '1';
+  if (ket) ket.value = '';
+
+  toggleGudangBranchInput();
+  modal.classList.add('open');
+}
+
+function toggleGudangBranchInput() {
+  const docType = document.getElementById('gdgDocType')?.value || 'LPB';
+  const wrap = document.getElementById('gdgTargetBranchWrap');
+  if (!wrap) return;
+  wrap.style.display = (docType === 'MUTASI_KELUAR' || docType === 'MUTASI_MASUK') ? 'block' : 'none';
+}
+
+async function submitGudangDoc() {
+  const doc_type = document.getElementById('gdgDocType')?.value || 'LPB';
+  const no_doc = (document.getElementById('gdgNoDoc')?.value || '').trim();
+  const target_branch = (document.getElementById('gdgTargetBranch')?.value || '').trim();
+  const rawSku = (document.getElementById('gdgSku')?.value || '').trim();
+  const qty = Number(document.getElementById('gdgQty')?.value || 0);
+  const keterangan = (document.getElementById('gdgKet')?.value || '').trim();
+
+  if (!rawSku) {
+    alert('Pilih atau scan SKU / IMEI barang terlebih dahulu!');
+    return;
+  }
+  if (qty <= 0) {
+    alert('Kuantitas harus lebih dari 0!');
+    return;
+  }
+  if ((doc_type === 'MUTASI_KELUAR' || doc_type === 'MUTASI_MASUK') && !target_branch) {
+    alert('Kode cabang konter tujuan/asal wajib diisi untuk dokumen mutasi!');
+    return;
+  }
+
+  const matched = _findCatalogItemByQuery(rawSku);
+  const sku = matched ? matched.sku : rawSku;
+
+  _toggleLoaderSafe(true, 'Memproses Dokumen Stok...', 'Menyimpan mutasi ke server');
+  try {
+    const res = await _gudangApiCall('inventory/lpb-nrb', {
+      doc_type,
+      no_doc,
+      target_branch,
+      sku,
+      qty,
+      keterangan
+    });
+    _toggleLoaderSafe(false);
+
+    if (!res || !res.ok) {
+      alert(res?.message || 'Gagal memproses dokumen stok.');
+      return;
+    }
+
+    alert('Dokumen stok berhasil diproses!');
+    closeModal('gudangDocModal');
+    if (typeof loadMasterCatalog === 'function') await loadMasterCatalog();
+    await loadGudangOverview();
+  } catch (err) {
+    _toggleLoaderSafe(false);
+    alert('Error saat memproses dokumen stok: ' + err.message);
+  }
+}
+
+/* --------------------------------------------------------------------------
+   5. MODAL 14: PECAH BOX PERDANA / VOUCHER (REPACK)
+   -------------------------------------------------------------------------- */
+function openRepackModal() {
+  const modal = document.getElementById('repackModal');
+  if (!modal) return;
+
+  const sSku = document.getElementById('rpkSourceSku');
+  const sQty = document.getElementById('rpkSourceQty');
+  const tSku = document.getElementById('rpkTargetSku');
+  const tQty = document.getElementById('rpkTargetQty');
+
+  if (sSku) sSku.value = '';
+  if (sQty) sQty.value = '1';
+  if (tSku) tSku.value = '';
+  if (tQty) tQty.value = '';
+
+  modal.classList.add('open');
+}
+
+async function submitRepack() {
+  const rawSourceSku = (document.getElementById('rpkSourceSku')?.value || '').trim();
+  const source_qty = Number(document.getElementById('rpkSourceQty')?.value || 0);
+  const rawTargetSku = (document.getElementById('rpkTargetSku')?.value || '').trim();
+  const target_qty = Number(document.getElementById('rpkTargetQty')?.value || 0);
+
+  if (!rawSourceSku || !rawTargetSku) {
+    alert('SKU Box Sumber dan SKU Eceran Hasil Pecahan wajib diisi!');
+    return;
+  }
+  if (source_qty <= 0 || target_qty <= 0) {
+    alert('Jumlah Qty sumber dan hasil pecahan harus lebih dari 0!');
+    return;
+  }
+
+  const srcItem = _findCatalogItemByQuery(rawSourceSku);
+  const tgtItem = _findCatalogItemByQuery(rawTargetSku);
+  const source_sku = srcItem ? srcItem.sku : rawSourceSku;
+  const target_sku = tgtItem ? tgtItem.sku : rawTargetSku;
+
+  if (source_sku === target_sku) {
+    alert('SKU sumber dan SKU target tidak boleh sama!');
+    return;
+  }
+
+  _toggleLoaderSafe(true, 'Memproses Pecah Paket...', 'Mengonversi stok box ke satuan eceran');
+  try {
+    const res = await _gudangApiCall('inventory/repack', {
+      source_sku,
+      source_qty,
+      target_sku,
+      target_qty
+    });
+    _toggleLoaderSafe(false);
+
+    if (!res || !res.ok) {
+      alert(res?.message || 'Gagal melakukan pecah paket (repack).');
+      return;
+    }
+
+    alert('Pecah box perdana/voucher berhasil! Stok box dikurangi & stok eceran ditambahkan.');
+    closeModal('repackModal');
+    if (typeof loadMasterCatalog === 'function') await loadMasterCatalog();
+    await loadGudangOverview();
+  } catch (err) {
+    _toggleLoaderSafe(false);
+    alert('Error saat memproses repack: ' + err.message);
+  }
+}
 // =========================================================
 // TAB LAPORAN KEUANGAN, OMZET & LABA RUGI KONTER HP
 // =========================================================
