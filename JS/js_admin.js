@@ -3001,10 +3001,10 @@ function openImportMasterModal() {
 
 function downloadImportTemplateCSV() {
   const csv = [
-    'SKU,IMEI_Barcode,Tipe_HP_Nama_Barang,Kategori,Satuan,Harga_Modal,Harga_Jual,Stok_Awal',
-    'HP-IP15-128,354829104928172,iPhone 15 128GB Black iBox,HP Baru,UNIT,12800000,13499000,2',
-    'HP-A55-256,358910283746519,Samsung Galaxy A55 5G 8/256GB,HP Baru,UNIT,4650000,4999000,3',
-    'ACC-CHG-20W,8991234567890,Adapter Charger 20W Fast Charging,Aksesoris,PCS,45000,85000,20'
+    'SKU;IMEI_Barcode;Tipe_HP_Nama_Barang;Kategori;Satuan;Harga_Modal;Harga_Jual;Stok_Awal',
+    'HP-IP15-128;354829104928172;iPhone 15 128GB Black iBox;HP Baru;UNIT;12800000;13499000;2',
+    'HP-A55-256;358910283746519;Samsung Galaxy A55 5G 8/256GB;HP Baru;UNIT;4650000;4999000;3',
+    'ACC-CHG-20W;8991234567890;Adapter Charger 20W Fast Charging;Aksesoris;PCS;45000;85000;20'
   ].join('\n');
   triggerDownloadFile(csv, 'Template_Import_DANISH_CELL.csv', 'text/csv;charset=utf-8;');
 }
@@ -3022,9 +3022,10 @@ function previewCsvImportFile(event) {
       return;
     }
 
+    const delimiter = (lines[0].split(';').length > lines[0].split(',').length) ? ';' : ',';
     IMPORT_CSV_MASTER_ROWS = [];
     for (let i = 1; i < lines.length; i++) {
-      const cols = lines[i].split(',').map(c => c.replace(/^"|"$/g, '').trim());
+      const cols = lines[i].split(delimiter).map(c => c.replace(/^"|"$/g, '').trim());
       if (cols.length >= 3 && cols[0] && cols[2]) {
         IMPORT_CSV_MASTER_ROWS.push({
           sku: cols[0],
@@ -3032,9 +3033,9 @@ function previewCsvImportFile(event) {
           nama: cols[2],
           kategori: cols[3] || 'HP Baru',
           satuan: cols[4] || 'UNIT',
-          hargaModal: Number(cols[5]) || 0,
-          hargaJual: Number(cols[6]) || 0,
-          saldoAwal: Number(cols[7]) || 0
+          hargaModal: Number(String(cols[5] || '0').replace(/[^0-9.-]/g, '')) || 0,
+          hargaJual: Number(String(cols[6] || '0').replace(/[^0-9.-]/g, '')) || 0,
+          saldoAwal: Number(String(cols[7] || '0').replace(/[^0-9.-]/g, '')) || 0
         });
       }
     }
@@ -3052,6 +3053,7 @@ function previewCsvImportFile(event) {
   };
   reader.readAsText(file);
 }
+
 
 function executeCsvMasterImport() {
   if (!IMPORT_CSV_MASTER_ROWS.length) {
