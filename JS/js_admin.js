@@ -2150,35 +2150,33 @@ async function submitRepack() {
 // =========================================================
 // TAB LAPORAN KEUANGAN, OMZET & LABA RUGI KONTER HP
 // =========================================================
-function initAndLoadReport() {
-  const startInp = document.getElementById('repStartDate');
-  const endInp = document.getElementById('repEndDate');
-  const today = getTodayIsoDate();
-  if (startInp && !startInp.value) startInp.value = today;
-  if (endInp && !endInp.value) endInp.value = today;
-  loadProfitLossReport();
+function setTextSafe(id, value) {
+  const el = document.getElementById(id);
+  if (el) el.textContent = value;
 }
 
 function loadProfitLossReport() {
   const startInp = document.getElementById('repStartDate');
   const endInp = document.getElementById('repEndDate');
-  const startDate = startInp ? startInp.value : '';
-  const endDate = endInp ? endInp.value : '';
+  const startDate = startInp ? startInp.value : getTodayIsoDate();
+  const endDate = endInp ? endInp.value : getTodayIsoDate();
 
   callAdminApi('finance/report', { startDate, endDate }, rep => {
+    if (!rep) return;
     const startFmt = formatIndoDate(rep.startDate || startDate);
     const endFmt = formatIndoDate(rep.endDate || endDate);
-    document.getElementById('repPeriodLabel').textContent = `${startFmt} s/d ${endFmt}`;
-    document.getElementById('repOmzet').textContent = 'Rp ' + (rep.omzetKotor || 0).toLocaleString('id-ID');
-    document.getElementById('repHpp').textContent = 'Rp ' + (rep.totalHpp || 0).toLocaleString('id-ID');
-    document.getElementById('repLabaKotor').textContent = 'Rp ' + (rep.labaKotor || 0).toLocaleString('id-ID');
-    document.getElementById('repMargin').textContent = (rep.marginPersen || 0) + '%';
-    document.getElementById('repLabaBersih').textContent = 'Rp ' + (rep.labaBersih || 0).toLocaleString('id-ID');
-    document.getElementById('repTotalCash').textContent = 'Rp ' + (rep.totalCash || 0).toLocaleString('id-ID');
-    document.getElementById('repTotalQris').textContent = 'Rp ' + (rep.totalQris || 0).toLocaleString('id-ID');
-    document.getElementById('repTotalEdc').textContent = 'Rp ' + (rep.totalEdc || 0).toLocaleString('id-ID');
-    document.getElementById('repTotalTempo').textContent = 'Rp ' + (rep.totalTempo || 0).toLocaleString('id-ID');
-    document.getElementById('repJumlahStruk').textContent = (rep.jumlahStruk || 0) + ' Nota';
+
+    setTextSafe('repPeriodLabel', `${startFmt} s/d ${endFmt}`);
+    setTextSafe('repOmzet', 'Rp ' + (rep.omzetKotor || 0).toLocaleString('id-ID'));
+    setTextSafe('repHpp', 'Rp ' + (rep.totalHpp || 0).toLocaleString('id-ID'));
+    setTextSafe('repLabaKotor', 'Rp ' + (rep.labaKotor || 0).toLocaleString('id-ID'));
+    setTextSafe('repMargin', (rep.marginPersen || 0) + '%');
+    setTextSafe('repLabaBersih', 'Rp ' + (rep.labaBersih || 0).toLocaleString('id-ID'));
+    setTextSafe('repTotalCash', 'Rp ' + (rep.totalCash || 0).toLocaleString('id-ID'));
+    setTextSafe('repTotalQris', 'Rp ' + (rep.totalQris || 0).toLocaleString('id-ID'));
+    setTextSafe('repTotalEdc', 'Rp ' + (rep.totalEdc || 0).toLocaleString('id-ID'));
+    setTextSafe('repTotalTempo', 'Rp ' + (rep.totalTempo || 0).toLocaleString('id-ID'));
+    setTextSafe('repJumlahStruk', (rep.jumlahStruk || 0) + ' Nota');
 
     const tbody = document.getElementById('reportHistoryBody');
     if (tbody) {
