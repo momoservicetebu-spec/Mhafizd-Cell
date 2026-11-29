@@ -3700,3 +3700,356 @@ window.logout = async function() {
   sessionStorage.clear();
   window.location.href = 'login_konter.html';
 };
+
+/* ==========================================================================
+   DANISH CELL POS & SIS - INTEGRASI LENGKAP 5 MODUL SIDEBAR KE apiRouter
+   Tempelkan tepat sebelum tag </script> di bagian paling bawah js_admin_5.html
+   ========================================================================== */
+(function () {
+  'use strict';
+
+  // ------------------------------------------------------------------------
+  // 0. BRIDGE KONEKSI KE Router.gs (apiRouter)
+  // ------------------------------------------------------------------------
+  function getSessionContext() {
+    return {
+      token:
+        localStorage.getItem('danish_token') ||
+        localStorage.getItem('session_token') ||
+        sessionStorage.getItem('danish_token') ||
+        (window.SESSION && window.SESSION.token) ||
+        window.AUTH_TOKEN ||
+        '',
+      deviceId:
+        localStorage.getItem('danish_device_id') ||
+        localStorage.getItem('deviceId') ||
+        (window.SESSION && window.SESSION.deviceId) ||
+        window.DEVICE_ID ||
+        'WEB-ADMIN',
+      storeCode:
+        localStorage.getItem('danish_store_code') ||
+        localStorage.getItem('storeCode') ||
+        (window.SESSION && window.SESSION.storeCode) ||
+        window.ACTIVE_STORE ||
+        'GLOBAL'
+    };
+  }
+
+  window.callBackofficeRouter = function (endpoint, payload, onSuccess, onError) {
+    const ctx = getSessionContext();
+    const requestObj = {
+      endpoint: endpoint,
+      payload: payload || {},
+      token: ctx.token,
+      deviceId: ctx.deviceId,
+      storeCode: ctx.storeCode,
+      clientTimestamp: Date.now()
+    };
+
+    if (typeof google !== 'undefined' && google.script && google.script.run) {
+      google.script.run
+        .withSuccessHandler(function (res) {
+          if (res && res.status === 200) {
+            if (typeof onSuccess === 'function') onSuccess(res.data);
+          } else {
+            const msg = (res && res.error) ? res.error : 'Terjadi kesalahan pada server.';
+            if (typeof onError === 'function') onError(msg);
+            else alert('Gagal: ' + msg);
+          }
+        })
+        .withFailureHandler(function (err) {
+          const msg = err && err.message ? err.message : String(err);
+          if (typeof onError === 'function') onError(msg);
+          else alert('Koneksi ke server gagal: ' + msg);
+        })
+        .apiRouter(requestObj);
+    } else {
+      console.warn('[Mode Lokal] Request ke apiRouter:', requestObj);
+    }
+  };
+
+  // ------------------------------------------------------------------------
+  // 1. MODUL OPNAME UNIT & IMEI (#tab-so) -> inventory/stock-opname
+  // ------------------------------------------------------------------------
+  let soShowSystemStock = false;
+
+  window.toggleSystemStockInSO = function () {
+    soShowSystemStock = !soShowSystemStock;
+    document.querySelectorAll('#soTableBody .col-sys-stock').forEach(function (cell) {
+      cell.style.display = soShowSystemStock ? '' : 'none';
+    });
+  };
+
+  window.handleSOScannerKey = function (event) {
+    if (event.key !== 'Enter') return;
+    event.preventDefault();
+
+    const input = event.target;
+    const scannedCode = input.value.trim().toLowerCase();
+    if (!scannedCode) return;
+
+    let found = false;
+    document.querySelectorAll('#soTableBody tr').forEach(function (row) {
+      if (row.innerText.toLowerCase().includes(scannedCode)) {
+        found = true;
+        const qtyInput = row.querySelector('input[type="number"]');
+        if (qtyInput) {
+          qtyInput.value = (parseInt(qtyInput.value, 10) || 0) + 1;
+          qtyInput.dispatchEvent(new Event('change'));
+        }
+        row.style.backgroundColor = '#dcfce7';
+        setTimeout(function () { row.style.backgroundColor = ''; }, 800);
+        row.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      }
+    });
+
+    if (!found) {
+      alert('IMEI / Barcode tidak ditemukan di daftar opname: ' + input.value);
+    }
+    input.value = '';
+  };
+
+  window.filterSOTableRows = function (keyword) {
+    const q = (keyword || (document.getElementById('soSearchInput') && document.getElementById('soSearchInput').value) || '').toLowerCase();
+    document.querySelectorAll('#soTableBody tr').forEach(function (row) {
+      row.style.display = row.innerText.toLowerCase().includes(q) ? '' : 'none';
+    });
+  };
+
+  window.submitSO = function () {
+    const items = [];
+    document.querySelectorAll('#soTableBody tr').forEach(function (row) {
+      const sku = row.dataset.sku || (row.cells[0] ? row.cells[0].innerText.trim() : '');
+      const nama = row.cells[1] ? row.cells[1].innerText.trim() : '';
+      const imei = row.cells[2] ? row.cells[2].innerText.trim() : '';
+      const sysQty = row.cells[3] ? (parseInt(row.cells[3].innerText.trim(), 10) || 0) : 0;
+      const fisikInput = row.querySelector('input[type="number"]');
+      const fisikQty = fisikInput ? (parseInt(fisikInput.value, 10) || 0) : 0;
+      const noteInput = row.querySelector('input[type="text"]');
+      const catatan = noteInput ? noteInput.value.trim() : '';
+
+      if (sku || nama) {
+        items.push({
+          sku: sku,
+          nama: nama,
+          imei: imei,
+          systemQty: sysQty,
+          physicalQty: fisikQty,
+          diff: fisikQty - sysQty,
+          note: catatan
+        });
+      }
+    });
+
+    if (!items.length) return alert('Data opname masih kosong.');
+
+    window.callBackofficeRouter('inventory/stock-opname', { items: items }, function () {
+      alert('Hasil Opname Unit & IMEI berhasil disimpan ke server!');
+    });
+  };
+
+  // ------------------------------------------------------------------------
+  // 2. MODUL BRANKAS & SALDO PULSA (#tab-brankas) -> finance/brankas-*
+  // ------------------------------------------------------------------------
+  window.loadBrankasHistoryFromRouter = function () {
+    window.callBackofficeRouter('finance/brankas-list', {}, function (rows) {
+      window.renderBrankasHistoryTable(rows);
+    });
+  };
+
+  window.renderBrankasHistoryTable = function (logs) {
+    const tbody = document.getElementById('brankasTableBody');
+    if (!tbody) return;
+
+    if (!Array.isArray(logs) || !logs.length) {
+      tbody.innerHTML = '<tr><td colspan="5" class="text-center text-muted">Belum ada mutasi brankas atau saldo server.</td></tr>';
+      return;
+    }
+
+    tbody.innerHTML = logs.map(function (item) {
+      return (
+        '<tr>' +
+          '<td>' + (item.waktu || '-') + '</td>' +
+          '<td><span class="badge">' + (item.jenis || '-') + '</span></td>' +
+          '<td>' + (item.keterangan || '-') + '</td>' +
+          '<td class="text-right">Rp ' + Number(item.nominal || 0).toLocaleString('id-ID') + '</td>' +
+          '<td>' + (item.kasir || '-') + ' (' + (item.status || 'VERIFIED') + ')</td>' +
+        '</tr>'
+      );
+    }).join('');
+  };
+
+  window.submitKasBrankas = function () {
+    const jenisEl = document.getElementById('kasJenis');
+    const nominalEl = document.getElementById('kasNominal');
+    const ketEl = document.getElementById('kasKeterangan');
+
+    const jenis = jenisEl ? jenisEl.value : 'CASH_DROP';
+    const nominal = nominalEl ? (parseFloat(nominalEl.value) || 0) : 0;
+    const keterangan = ketEl ? (ketEl.value.trim() || '-') : '-';
+
+    if (nominal <= 0) return alert('Masukkan nominal transaksi yang valid.');
+
+    window.callBackofficeRouter('finance/brankas-drop', { jenis: jenis, nominal: nominal, keterangan: keterangan }, function (res) {
+      alert((res && res.message) || 'Transaksi brankas berhasil dicatat!');
+      if (nominalEl) nominalEl.value = '';
+      if (ketEl) ketEl.value = '';
+      window.loadBrankasHistoryFromRouter();
+    });
+  };
+
+  // ------------------------------------------------------------------------
+  // 3. MODUL DISTRIBUTOR & KULAKAN (#tab-suppliers) -> supplier/purchase
+  // ------------------------------------------------------------------------
+  window.submitPurchaseInvoice = function () {
+    const supEl = document.getElementById('poSupplier') || document.getElementById('kulakanSupplier');
+    const invEl = document.getElementById('poInvoiceNo') || document.getElementById('kulakanNoFaktur');
+    const dateEl = document.getElementById('poDate');
+    const payEl = document.getElementById('poPaymentType');
+
+    const supplierId = supEl ? supEl.value : '';
+    const invoiceNo = (invEl && invEl.value) ? invEl.value : ('INV-' + Date.now());
+    const date = (dateEl && dateEl.value) ? dateEl.value : new Date().toISOString().slice(0, 10);
+    const paymentMethod = (payEl && payEl.value) ? payEl.value : 'TUNAI';
+
+    const items = [];
+    document.querySelectorAll('#poItemsBody tr, #kulakanItemsBody tr').forEach(function (row) {
+      const nameInput = row.querySelector('.po-item-name');
+      const imeiInput = row.querySelector('.po-item-imei');
+      const qtyInput = row.querySelector('.po-item-qty');
+      const priceInput = row.querySelector('.po-item-price');
+
+      const nama = nameInput ? nameInput.value : (row.cells[0] ? row.cells[0].innerText.trim() : '');
+      const imei = imeiInput ? imeiInput.value : (row.cells[1] ? row.cells[1].innerText.trim() : '');
+      const qty = qtyInput ? (parseInt(qtyInput.value, 10) || 1) : (row.cells[2] ? (parseInt(row.cells[2].innerText, 10) || 1) : 1);
+      const costPrice = priceInput ? (parseFloat(priceInput.value) || 0) : (row.cells[3] ? (parseFloat(row.cells[3].innerText) || 0) : 0);
+
+      if (nama) {
+        items.push({ nama: nama, imei: imei, qty: qty, costPrice: costPrice, subtotal: qty * costPrice });
+      }
+    });
+
+    if (!supplierId) return alert('Pilih distributor terlebih dahulu.');
+    if (!items.length) return alert('Tambahkan minimal 1 unit/barang pada faktur kulakan.');
+
+    window.callBackofficeRouter(
+      'supplier/purchase',
+      { supplierId: supplierId, invoiceNo: invoiceNo, date: date, paymentMethod: paymentMethod, items: items },
+      function () {
+        alert('Faktur kulakan ' + invoiceNo + ' berhasil disimpan & stok diperbarui!');
+      }
+    );
+  };
+
+  // ------------------------------------------------------------------------
+  // 4. MODUL DESAIN NOTA & LABEL IMEI (#tab-design) -> admin/save-design
+  // ------------------------------------------------------------------------
+  const KASIR_PRESETS = ['58mm Thermal', '80mm Thermal', 'A5 Nota Garansi'];
+  let currentPresetIdx = 0;
+
+  window.cycleKasirPreset = function () {
+    currentPresetIdx = (currentPresetIdx + 1) % KASIR_PRESETS.length;
+    const activePreset = KASIR_PRESETS[currentPresetIdx];
+
+    const labelEl = document.getElementById('currentKasirPresetLabel');
+    if (labelEl) labelEl.innerText = activePreset;
+
+    const previewBox = document.getElementById('strukPreviewContainer');
+    if (previewBox) {
+      previewBox.style.maxWidth = activePreset.includes('58mm') ? '240px' : activePreset.includes('80mm') ? '320px' : '520px';
+    }
+  };
+
+  window.switchStrukDocType = function (docType) {
+    const titleEl = document.getElementById('strukPreviewTitle');
+    if (titleEl) {
+      const titles = {
+        penjualan: 'NOTA PENJUALAN & GARANSI UNIT',
+        servis: 'TANDA TERIMA SERVIS HP',
+        tempo: 'FAKTUR PIUTANG / TEMPO RESELLER'
+      };
+      titleEl.innerText = titles[docType] || String(docType || '').toUpperCase();
+    }
+  };
+
+  window.renderLabelPreviewSheet = function () {
+    const sheet = document.getElementById('labelPreviewSheet');
+    if (!sheet) return;
+
+    const showImeiEl = document.getElementById('lblShowImei');
+    const showPriceEl = document.getElementById('lblShowPrice');
+    const showImei = showImeiEl ? showImeiEl.checked : true;
+    const showPrice = showPriceEl ? showPriceEl.checked : true;
+
+    sheet.innerHTML =
+      '<div style="border:1px dashed #334155; padding:10px; width:220px; font-family:monospace; background:#fff;">' +
+        '<div style="font-weight:bold; font-size:12px;">DANISH CELL</div>' +
+        '<div style="font-size:11px; margin:2px 0;">SAMSUNG GALAXY A55 8/256GB</div>' +
+        (showImei ? '<div style="font-size:10px;">IMEI1: 358910293847561</div>' : '') +
+        (showPrice ? '<div style="font-weight:bold; font-size:13px; margin-top:4px;">Rp 5.999.000</div>' : '') +
+      '</div>';
+  };
+
+  window.saveDesignSettingsToServer = function () {
+    const showImeiEl = document.getElementById('lblShowImei');
+    const showPriceEl = document.getElementById('lblShowPrice');
+    const designPayload = {
+      paperPreset: KASIR_PRESETS[currentPresetIdx],
+      showImei: showImeiEl ? showImeiEl.checked : true,
+      showPrice: showPriceEl ? showPriceEl.checked : true
+    };
+    window.callBackofficeRouter('admin/save-design', designPayload, function () {
+      alert('Pengaturan desain nota & label IMEI berhasil disimpan!');
+    });
+  };
+
+  window.openKasirColConfigModal = function () {
+    const modal = document.getElementById('kasirColConfigModal') || document.getElementById('kasirColumnConfigModal');
+    if (modal) modal.style.display = 'flex';
+  };
+
+  // ------------------------------------------------------------------------
+  // 5. MODUL KARYAWAN & DEVICE (#tab-users) -> admin/create-user
+  // ------------------------------------------------------------------------
+  window.submitNewUser = function () {
+    const namaEl = document.getElementById('usrNama');
+    const userEl = document.getElementById('usrUsername');
+    const passEl = document.getElementById('usrPassword');
+    const roleEl = document.getElementById('usrRole');
+    const devEl = document.getElementById('usrDeviceId');
+
+    const nama = namaEl ? namaEl.value.trim() : '';
+    const username = userEl ? userEl.value.trim() : '';
+    const password = passEl ? passEl.value.trim() : '';
+    const role = roleEl ? roleEl.value : 'KASIR';
+    const deviceId = devEl ? devEl.value.trim() : '';
+
+    if (!nama || !username || !password) {
+      return alert('Nama, Username, dan Password wajib diisi!');
+    }
+
+    window.callBackofficeRouter(
+      'admin/create-user',
+      { nama: nama, username: username, password: password, role: role, deviceId: deviceId },
+      function () {
+        alert('Akun karyawan berhasil dibuat!');
+        [namaEl, userEl, passEl, devEl].forEach(function (el) {
+          if (el) el.value = '';
+        });
+        if (typeof window.loadUsersList === 'function') window.loadUsersList();
+      }
+    );
+  };
+
+  // ------------------------------------------------------------------------
+  // 6. AUTO-HOOK SAAT TAB SIDEBAR DIKLIK
+  // ------------------------------------------------------------------------
+  if (typeof window.switchTab === 'function') {
+    const originalSwitchTab = window.switchTab;
+    window.switchTab = function (tabName) {
+      originalSwitchTab.apply(this, arguments);
+      if (tabName === 'brankas') window.loadBrankasHistoryFromRouter();
+      if (tabName === 'design') window.renderLabelPreviewSheet();
+    };
+  }
+})();
