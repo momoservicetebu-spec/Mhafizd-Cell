@@ -2148,53 +2148,360 @@ async function submitRepack() {
   }
 }
 // =========================================================
-// TAB LAPORAN KEUANGAN, OMZET & LABA RUGI KONTER HP
+// TAB LAPORAN KEUANGAN, OMZET & LABA RUGI KONTER HP (44 LAPORAN)
 // =========================================================
-function setTextSafe(id, value) {
-  const el = document.getElementById(id);
-  if (el) el.textContent = value;
+const DANISH_REPORT_CATEGORIES = [
+  { id: 'penjualan', label: 'Penjualan Konter', icon: '&#128200;', desc: 'Berisi laporan yang berkaitan dengan transaksi penjualan unit HP, aksesoris, pulsa/kuota, performa kasir, dan reseller.' },
+  { id: 'keuangan', label: 'Penerimaan Uang', icon: '&#128181;', desc: 'Rekap arus kas laci kasir, QRIS, transfer, EDC, setoran brankas, dan deposit server pulsa.' },
+  { id: 'promo_komisi', label: 'Promo & Komisi', icon: '&#127991;', desc: 'Perhitungan komisi sales HP & teknisi servis serta efektivitas promo bundling.' },
+  { id: 'analisa', label: 'Analisa', icon: '&#128202;', desc: 'Analisa margin laba bersih, valuasi aset unit HP, stok mati (dead stock), dan stok menipis.' },
+  { id: 'data_log', label: 'Data & Log', icon: '&#128194;', desc: 'Log aktivitas kasir, pembatalan/retur nota, penyesuaian stok, hasil opname IMEI, dan audit keamanan.' },
+  { id: 'tersimpan', label: 'Laporan Tersimpan', icon: '&#11088;', desc: 'Daftar laporan favorit yang sering Anda buka untuk pemantauan harian konter.' }
+];
+
+const DANISH_REPORT_CATALOG = [
+  // 1. PENJUALAN KONTER (18)
+  { id: 'SALES_SUMMARY', cat: 'penjualan', title: 'Ringkasan Penjualan & Laba', desc: 'Rekap total omzet kotor, diskon, omzet bersih, HPP, dan laba kotor harian.' },
+  { id: 'SALES_BY_ITEM', cat: 'penjualan', title: 'Penjualan per Barang / Tipe HP', desc: 'Menampilkan total kuantitas terjual, omzet, dan margin keuntungan per tipe HP/item.' },
+  { id: 'SALES_ITEM_DETAIL', cat: 'penjualan', title: 'Rincian Penjualan per Barang / IMEI', desc: 'Menampilkan rincian transaksi penjualan pada masing-masing barang & IMEI secara kronologis.' },
+  { id: 'TOP_QTY_ITEMS', cat: 'penjualan', title: 'Barang Paling Banyak Terjual', desc: 'Peringkat tipe HP & aksesoris berdasarkan jumlah kuantitas (unit) terbanyak terjual.' },
+  { id: 'TOP_FREQ_ITEMS', cat: 'penjualan', title: 'Barang Paling Sering Terjual', desc: 'Peringkat barang berdasarkan frekuensi kemunculan pada nota transaksi.' },
+  { id: 'DEAD_STOCK', cat: 'penjualan', title: 'Barang Tanpa Penjualan (Dead Stock)', desc: 'Daftar unit HP/aksesoris aktif di master yang belum terjual pada periode terpilih.' },
+  { id: 'TOP_RETURN_ITEMS', cat: 'penjualan', title: 'Barang Paling Banyak Dikembalikan', desc: 'Rekap item yang paling sering mengalami retur/tukar garansi dari pelanggan.' },
+  { id: 'SALES_BY_CASHIER', cat: 'penjualan', title: 'Penjualan Per Kasir', desc: 'Perbandingan jumlah transaksi dan total nilai penjualan yang diproses setiap kasir.' },
+  { id: 'SALES_BY_CATEGORY', cat: 'penjualan', title: 'Penjualan Per Kategori Barang', desc: 'Kontribusi omzet dan kuantitas penjualan berdasarkan kategori (HP Baru, Second, Aksesoris, PPOB).' },
+  { id: 'SALES_BY_MEMBER', cat: 'penjualan', title: 'Penjualan Per Pelanggan / Reseller', desc: 'Total belanja, frekuensi kunjungan, dan poin yang diperoleh masing-masing pelanggan.' },
+  { id: 'SALES_BY_PAYMENT', cat: 'penjualan', title: 'Penjualan per Tipe Pembayaran', desc: 'Pemisahan omzet berdasarkan metode bayar (Tunai / QRIS / EDC / Transfer / Tempo).' },
+  { id: 'MEMBER_FREQUENCY', cat: 'penjualan', title: 'Frekuensi Kedatangan Pelanggan', desc: 'Analisa tingkat loyalitas dan jumlah kedatangan member dalam rentang tanggal.' },
+  { id: 'SALES_BY_TIER', cat: 'penjualan', title: 'Penjualan Per Kategori Pelanggan', desc: 'Rekap penjualan berdasarkan level/tier harga (Eceran, VIP, Reseller Konter, Grosir).' },
+  { id: 'SALES_TREND_CHART', cat: 'penjualan', title: 'Grafik Penjualan Harian', desc: 'Ringkasan tren omzet penjualan dan laba kotor harian konter.' },
+  { id: 'INVOICE_LIST', cat: 'penjualan', title: 'Rincian Penjualan (Per Nota)', desc: 'Daftar lengkap setiap nomor faktur/nota beserta kasir, pelanggan, metode bayar, dan total.' },
+  { id: 'SALES_BY_SUPPLIER', cat: 'penjualan', title: 'Penjualan per Distributor', desc: 'Rekap total omzet barang terjual yang dikelompokkan berdasarkan distributor utamanya.' },
+  { id: 'ITEM_SALES_BY_SUPPLIER', cat: 'penjualan', title: 'Penjualan Barang per Distributor', desc: 'Rincian kuantitas dan omzet tiap SKU yang disuplai oleh masing-masing distributor.' },
+  { id: 'SALES_BY_SALESMAN', cat: 'penjualan', title: 'Penjualan per Karyawan / Sales', desc: 'Rekap kontribusi penjualan berdasarkan nama sales HP / teknisi yang melayani.' },
+
+  // 2. PENERIMAAN UANG (7)
+  { id: 'CASH_RECAP', cat: 'keuangan', title: 'Rekap Penerimaan Kasir (Shift)', desc: 'Laporan tutup shift kasir, selisih fisik laci, dan setoran tunai.' },
+  { id: 'BRANKAS_MUTATION', cat: 'keuangan', title: 'Mutasi Kas Brankas & Setor Bank', desc: 'Catatan cash drop masuk brankas dan setoran tunai ke rekening bank.' },
+  { id: 'PULSA_DEPOSIT_LOG', cat: 'keuangan', title: 'Mutasi Deposit Server Pulsa', desc: 'Riwayat topup saldo server pulsa/kuota dan pemakaian transaksi PPOB.' },
+  { id: 'AR_AGING', cat: 'keuangan', title: 'Piutang Tempo Reseller', desc: 'Daftar tagihan jatuh tempo mitra reseller, limit kredit, dan sisa piutang.' },
+  { id: 'AR_PAYMENT_LOG', cat: 'keuangan', title: 'Riwayat Pelunasan Piutang', desc: 'Catatan pembayaran cicilan dan pelunasan tempo dari reseller konter.' },
+  { id: 'AP_SUPPLIER', cat: 'keuangan', title: 'Hutang Pembelian Distributor', desc: 'Rekap faktur kulakan tempo ke distributor yang belum lunas.' },
+  { id: 'OPERATIONAL_EXPENSE', cat: 'keuangan', title: 'Biaya Operasional Konter', desc: 'Pengeluaran harian konter (listrik, internet, ATK, konsumsi, dll).' },
+
+  // 3. PROMO & KOMISI (3)
+  { id: 'SALES_COMMISSION', cat: 'promo_komisi', title: 'Rekap Komisi Sales HP & Teknisi', desc: 'Perhitungan total insentif penjualan unit HP dan jasa servis per staf.' },
+  { id: 'PROMO_EFFECTIVENESS', cat: 'promo_komisi', title: 'Laporan Penggunaan Promo & Cashback', desc: 'Rekap total potongan harga, bundling aksesoris, dan promo aktif.' },
+  { id: 'MEMBER_POINTS_LOG', cat: 'promo_komisi', title: 'Mutasi Poin Pelanggan VIP', desc: 'Perolehan dan penukaran poin belanja pelanggan konter.' },
+
+  // 4. ANALISA (4)
+  { id: 'PROFIT_LOSS_STATEMENT', cat: 'analisa', title: 'Laporan Laba Rugi Komprehensif', desc: 'Perhitungan pendapatan bersih, HPP, biaya operasional, dan laba bersih.' },
+  { id: 'STOCK_VALUATION', cat: 'analisa', title: 'Valuasi Aset Stok Unit & Aksesoris', desc: 'Total nilai modal (HPP) dan potensi nilai jual seluruh stok etalase saat ini.' },
+  { id: 'LOW_STOCK_ANALYSIS', cat: 'analisa', title: 'Analisa Stok Menipis & Reorder', desc: 'Rekomendasi unit HP dan aksesoris cepat laku yang perlu segera kulakan.' },
+  { id: 'GROSS_MARGIN_ANALYSIS', cat: 'analisa', title: 'Analisa Margin Keuntungan Produk', desc: 'Perbandingan persentase profit margin antar kategori HP dan aksesoris.' },
+
+  // 5. DATA & LOG (12)
+  { id: 'AUDIT_ALL_LOGS', cat: 'data_log', title: 'Log Aktivitas Sistem Lengkap', desc: 'Jejak audit seluruh aktivitas login, ubah harga, dan transaksi.' },
+  { id: 'VOID_RETURN_LOG', cat: 'data_log', title: 'Log Pembatalan & Retur Nota', desc: 'Riwayat transaksi dibatalkan atau diretur beserta otorisasi PIN.' },
+  { id: 'PRICE_CHANGE_LOG', cat: 'data_log', title: 'Riwayat Perubahan Harga Jual', desc: 'Catatan kenaikan/penurunan harga unit HP dan cetak label etalase.' },
+  { id: 'STOCK_ADJ_LOG', cat: 'data_log', title: 'Log Penyesuaian Stok (Adjustment)', desc: 'Riwayat koreksi stok manual beserta alasan dan petugas.' },
+  { id: 'STOCK_OPNAME_LOG', cat: 'data_log', title: 'Hasil Stock Opname (SO) Unit & IMEI', desc: 'Perbandingan stok fisik etalase dengan stok sistem saat opname.' },
+  { id: 'PURCHASE_INVOICE_LOG', cat: 'data_log', title: 'Riwayat Faktur Kulakan (DO)', desc: 'Daftar seluruh penerimaan barang masuk dari distributor.' },
+  { id: 'MUTATION_LOG', cat: 'data_log', title: 'Log Mutasi Stok Antar Cabang', desc: 'Riwayat pengiriman dan penerimaan unit antar cabang konter.' },
+  { id: 'REPACK_LOG', cat: 'data_log', title: 'Log Pecah Box Perdana (Repack)', desc: 'Riwayat konversi stok box perdana/voucher menjadi satuan eceran.' },
+  { id: 'FRAUD_ALERT_LOG', cat: 'data_log', title: 'Log Peringatan Anomali & Fraud', desc: 'Daftar transaksi mencurigakan yang ditandai sistem keamanan.' },
+  { id: 'DEVICE_BINDING_LOG', cat: 'data_log', title: 'Status Perangkat Kasir (Device ID)', desc: 'Monitoring perangkat kasir yang terdaftar dan aktif mengakses sistem.' },
+  { id: 'MASTER_CATALOG_EXPORT', cat: 'data_log', title: 'Daftar Lengkap Katalog & IMEI', desc: 'Tabel seluruh master unit HP, barcode/IMEI, modal, dan harga jual.' },
+  { id: 'CUSTOMER_MASTER_LIST', cat: 'data_log', title: 'Database Pelanggan VIP & Reseller', desc: 'Rekap lengkap kontak, tier harga, dan limit kredit pelanggan.' }
+];
+
+let ACTIVE_REP_CAT = 'penjualan';
+let ACTIVE_REP_OBJ = null;
+let ACTIVE_REP_HEADERS = [];
+let ACTIVE_REP_ROWS = [];
+
+function getSavedReportPresets() {
+  try {
+    return JSON.parse(localStorage.getItem('DANISH_SAVED_REPORTS') || '[]');
+  } catch (e) {
+    return [];
+  }
 }
 
-function loadProfitLossReport() {
-  const startInp = document.getElementById('repStartDate');
-  const endInp = document.getElementById('repEndDate');
-  const startDate = startInp ? startInp.value : getTodayIsoDate();
-  const endDate = endInp ? endInp.value : getTodayIsoDate();
+function initAndLoadReport() {
+  const dirView = document.getElementById('report-directory-view');
+  const viewerView = document.getElementById('report-viewer-section');
+  if (dirView) dirView.style.display = 'block';
+  if (viewerView) viewerView.style.display = 'none';
 
-  callAdminApi('finance/report', { startDate, endDate }, rep => {
-    if (!rep) return;
-    const startFmt = formatIndoDate(rep.startDate || startDate);
-    const endFmt = formatIndoDate(rep.endDate || endDate);
+  const startInp = document.getElementById('rv-start-date');
+  const endInp = document.getElementById('rv-end-date');
+  const today = getTodayIsoDate();
+  if (startInp && !startInp.value) startInp.value = today;
+  if (endInp && !endInp.value) endInp.value = today;
 
-    setTextSafe('repPeriodLabel', `${startFmt} s/d ${endFmt}`);
-    setTextSafe('repOmzet', 'Rp ' + (rep.omzetKotor || 0).toLocaleString('id-ID'));
-    setTextSafe('repHpp', 'Rp ' + (rep.totalHpp || 0).toLocaleString('id-ID'));
-    setTextSafe('repLabaKotor', 'Rp ' + (rep.labaKotor || 0).toLocaleString('id-ID'));
-    setTextSafe('repMargin', (rep.marginPersen || 0) + '%');
-    setTextSafe('repLabaBersih', 'Rp ' + (rep.labaBersih || 0).toLocaleString('id-ID'));
-    setTextSafe('repTotalCash', 'Rp ' + (rep.totalCash || 0).toLocaleString('id-ID'));
-    setTextSafe('repTotalQris', 'Rp ' + (rep.totalQris || 0).toLocaleString('id-ID'));
-    setTextSafe('repTotalEdc', 'Rp ' + (rep.totalEdc || 0).toLocaleString('id-ID'));
-    setTextSafe('repTotalTempo', 'Rp ' + (rep.totalTempo || 0).toLocaleString('id-ID'));
-    setTextSafe('repJumlahStruk', (rep.jumlahStruk || 0) + ' Nota');
+  renderReportCategorySidebar();
+  selectReportCategoryTab(ACTIVE_REP_CAT);
+}
 
-    const tbody = document.getElementById('reportHistoryBody');
-    if (tbody) {
-      tbody.innerHTML = (rep.transactions || []).map(t => `
-        <tr>
-          <td><strong>${t.trxId}</strong></td>
-          <td>${t.tanggal}</td>
-          <td>${t.kasir}</td>
-          <td><span class="badge ${t.tipe === 'CASH' ? 'badge-ok' : 'badge-warn'}">${t.tipe}</span></td>
-          <td>Rp ${Number(t.total || 0).toLocaleString('id-ID')}</td>
-          <td>Rp ${Number(t.hpp || 0).toLocaleString('id-ID')}</td>
-          <td style="color:var(--primary); font-weight:700;">Rp ${Number(t.profit || 0).toLocaleString('id-ID')}</td>
-        </tr>
-      `).join('') || '<tr><td colspan="7" style="text-align:center; color:var(--text-muted);">Belum ada transaksi penjualan pada rentang tanggal ini.</td></tr>';
+function renderReportCategorySidebar() {
+  const sidebar = document.getElementById('report-category-sidebar');
+  if (!sidebar) return;
+
+  const savedIds = getSavedReportPresets();
+  sidebar.innerHTML = DANISH_REPORT_CATEGORIES.map(c => {
+    const count = c.id === 'tersimpan'
+      ? savedIds.length
+      : DANISH_REPORT_CATALOG.filter(r => r.cat === c.id).length;
+    const isActive = c.id === ACTIVE_REP_CAT;
+
+    return `
+      <button type="button" onclick="selectReportCategoryTab('${c.id}')"
+        style="display:flex; justify-content:space-between; align-items:center; width:100%; padding:10px 12px; border-radius:10px; border:1px solid ${isActive ? '#10B981' : '#E2E8F0'}; background:${isActive ? '#ECFDF5' : '#FFFFFF'}; color:${isActive ? '#065F46' : '#0F172A'}; font-weight:${isActive ? '700' : '600'}; cursor:pointer; text-align:left; font-size:13px;">
+        <span>${c.icon} ${c.label}</span>
+        <span style="background:${isActive ? '#10B981' : '#E2E8F0'}; color:${isActive ? '#FFFFFF' : '#475569'}; padding:2px 8px; border-radius:99px; font-size:11px;">${count}</span>
+      </button>
+    `;
+  }).join('');
+}
+
+function selectReportCategoryTab(catId) {
+  ACTIVE_REP_CAT = catId;
+  renderReportCategorySidebar();
+
+  const catInfo = DANISH_REPORT_CATEGORIES.find(c => c.id === catId) || DANISH_REPORT_CATEGORIES[0];
+  const titleEl = document.getElementById('rep-cat-title');
+  const descEl = document.getElementById('rep-cat-desc');
+  if (titleEl) titleEl.innerHTML = `${catInfo.icon} ${catInfo.label}`;
+  if (descEl) descEl.textContent = catInfo.desc;
+
+  const searchInp = document.getElementById('report-quick-search');
+  if (searchInp) searchInp.value = '';
+  renderReportCardsGrid(DANISH_REPORT_CATALOG.filter(r =>
+    catId === 'tersimpan' ? getSavedReportPresets().includes(r.id) : r.cat === catId
+  ));
+}
+
+function searchReportsCatalog(keyword) {
+  const q = String(keyword || '').trim().toLowerCase();
+  if (!q) {
+    selectReportCategoryTab(ACTIVE_REP_CAT);
+    return;
+  }
+  const matched = DANISH_REPORT_CATALOG.filter(r =>
+    r.title.toLowerCase().includes(q) || r.desc.toLowerCase().includes(q)
+  );
+  const titleEl = document.getElementById('rep-cat-title');
+  const descEl = document.getElementById('rep-cat-desc');
+  if (titleEl) titleEl.innerHTML = `&#128269; Hasil Pencarian (${matched.length})`;
+  if (descEl) descEl.textContent = `Menampilkan laporan yang cocok dengan kata kunci "${keyword}".`;
+  renderReportCardsGrid(matched);
+}
+
+function renderReportCardsGrid(list) {
+  const grid = document.getElementById('report-items-grid');
+  if (!grid) return;
+
+  if (!list || list.length === 0) {
+    grid.innerHTML = `<div style="grid-column:1/-1; text-align:center; padding:36px; color:#64748B;">
+      ${ACTIVE_REP_CAT === 'tersimpan' ? 'Belum ada laporan tersimpan. Klik kartu laporan lalu tekan tombol <strong>Simpan Laporan</strong>.' : 'Tidak ada laporan yang ditemukan.'}
+    </div>`;
+    return;
+  }
+
+  grid.innerHTML = list.map(r => `
+    <div onclick="openReportViewer('${r.id}')"
+      style="border:1px solid #E2E8F0; border-radius:12px; padding:16px; background:#FFFFFF; cursor:pointer; transition:all 0.15s ease;"
+      onmouseover="this.style.borderColor='#2563EB'; this.style.boxShadow='0 4px 12px rgba(37,99,235,0.08)';"
+      onmouseout="this.style.borderColor='#E2E8F0'; this.style.boxShadow='none';">
+      <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:8px; margin-bottom:6px;">
+        <strong style="font-size:14px; color:#0F172A; line-height:1.35;">${r.title}</strong>
+        <span style="color:#10B981; font-weight:800; font-size:14px;">&#8599;</span>
+      </div>
+      <p style="margin:0; font-size:12px; color:#64748B; line-height:1.45;">${r.desc}</p>
+    </div>
+  `).join('');
+}
+
+function openReportViewer(reportId) {
+  const repObj = DANISH_REPORT_CATALOG.find(r => r.id === reportId);
+  if (!repObj) return;
+
+  ACTIVE_REP_OBJ = repObj;
+  const catObj = DANISH_REPORT_CATEGORIES.find(c => c.id === repObj.cat);
+
+  document.getElementById('report-directory-view').style.display = 'none';
+  document.getElementById('report-viewer-section').style.display = 'block';
+
+  document.getElementById('rv-badge-cat').textContent = catObj ? catObj.label : 'Laporan';
+  document.getElementById('rv-title').textContent = repObj.title;
+  document.getElementById('rv-subtitle').textContent = repObj.desc;
+  document.getElementById('rv-table-search').value = '';
+
+  runActiveReport();
+}
+
+function closeReportViewer() {
+  document.getElementById('report-viewer-section').style.display = 'none';
+  document.getElementById('report-directory-view').style.display = 'block';
+  renderReportCategorySidebar();
+}
+
+function saveCurrentReportPreset() {
+  if (!ACTIVE_REP_OBJ) return;
+  let saved = getSavedReportPresets();
+  if (saved.includes(ACTIVE_REP_OBJ.id)) {
+    saved = saved.filter(id => id !== ACTIVE_REP_OBJ.id);
+    alert(`"${ACTIVE_REP_OBJ.title}" dihapus dari Laporan Tersimpan.`);
+  } else {
+    saved.push(ACTIVE_REP_OBJ.id);
+    alert(`"${ACTIVE_REP_OBJ.title}" ditambahkan ke Laporan Tersimpan.`);
+  }
+  localStorage.setItem('DANISH_SAVED_REPORTS', JSON.stringify(saved));
+  renderReportCategorySidebar();
+}
+
+async function runActiveReport() {
+  if (!ACTIVE_REP_OBJ) return;
+  const startDate = document.getElementById('rv-start-date')?.value || getTodayIsoDate();
+  const endDate = document.getElementById('rv-end-date')?.value || getTodayIsoDate();
+
+  setLoadingScreen(true, 'Menyusun Laporan Konter...', `Memproses ${ACTIVE_REP_OBJ.title}...`);
+  try {
+    let res = await ApiClient.call('reports/generate', {
+      reportType: ACTIVE_REP_OBJ.id,
+      startDate,
+      endDate
+    }).catch(() => null);
+
+    if (!res || (!res.rows && !res.transactions)) {
+      res = await ApiClient.call('finance/report', { startDate, endDate });
     }
-  }, 'Menghitung Laporan Laba Rugi Konter...');
+    setLoadingScreen(false);
+    renderReportViewerTable(res, startDate, endDate);
+  } catch (err) {
+    setLoadingScreen(false);
+    alert('Gagal memuat laporan: ' + err.message);
+  }
 }
 
+function renderReportViewerTable(res, startDate, endDate) {
+  const kpiBox = document.getElementById('rv-kpi-container');
+  const thead = document.getElementById('rv-table-head');
+  const tbody = document.getElementById('rv-table-body');
+  const tfoot = document.getElementById('rv-table-foot');
+
+  if (res && Array.isArray(res.headers) && Array.isArray(res.rows)) {
+    ACTIVE_REP_HEADERS = res.headers;
+    ACTIVE_REP_ROWS = res.rows;
+
+    kpiBox.innerHTML = (res.summary || []).map(s => `
+      <div class="card" style="padding:14px 16px;">
+        <div style="font-size:12px; color:#64748B; font-weight:600;">${s.label}</div>
+        <div style="font-size:20px; font-weight:800; margin-top:4px;">${s.value}</div>
+      </div>
+    `).join('');
+
+    thead.innerHTML = `<tr>${res.headers.map(h => `<th>${h}</th>`).join('')}</tr>`;
+    tbody.innerHTML = res.rows.map(r => `<tr>${r.map(c => `<td>${c}</td>`).join('')}</tr>`).join('') ||
+      `<tr><td colspan="${res.headers.length}" style="text-align:center; padding:24px; color:#94A3B8;">Tidak ada data pada periode ${formatIndoDate(startDate)} s/d ${formatIndoDate(endDate)}.</td></tr>`;
+    if (tfoot) tfoot.innerHTML = '';
+    return;
+  }
+
+  const trxs = (res && res.transactions) || [];
+  const omzet = Number(res?.omzetKotor || 0);
+  const hpp = Number(res?.totalHpp || 0);
+  const laba = Number(res?.labaKotor || 0);
+  const notaCount = Number(res?.jumlahStruk || trxs.length);
+
+  kpiBox.innerHTML = `
+    <div class="card" style="padding:14px 16px; border-left:4px solid #2563EB;">
+      <div style="font-size:12px; color:#64748B; font-weight:600;">Total Omzet Konter</div>
+      <div style="font-size:20px; font-weight:800; color:#1E3A8A; margin-top:4px;">Rp ${omzet.toLocaleString('id-ID')}</div>
+    </div>
+    <div class="card" style="padding:14px 16px; border-left:4px solid #F59E0B;">
+      <div style="font-size:12px; color:#64748B; font-weight:600;">Total Modal (HPP)</div>
+      <div style="font-size:20px; font-weight:800; color:#92400E; margin-top:4px;">Rp ${hpp.toLocaleString('id-ID')}</div>
+    </div>
+    <div class="card" style="padding:14px 16px; border-left:4px solid #10B981;">
+      <div style="font-size:12px; color:#64748B; font-weight:600;">Laba Kotor (${res?.marginPersen || 0}%)</div>
+      <div style="font-size:20px; font-weight:800; color:#065F46; margin-top:4px;">Rp ${laba.toLocaleString('id-ID')}</div>
+    </div>
+    <div class="card" style="padding:14px 16px; border-left:4px solid #7C3AED;">
+      <div style="font-size:12px; color:#64748B; font-weight:600;">Jumlah Nota / Transaksi</div>
+      <div style="font-size:20px; font-weight:800; color:#5B21B6; margin-top:4px;">${notaCount} Nota</div>
+    </div>
+  `;
+
+  ACTIVE_REP_HEADERS = ['No. Nota', 'Tanggal', 'Kasir', 'Metode Bayar', 'Omzet', 'Modal (HPP)', 'Laba Kotor'];
+  ACTIVE_REP_ROWS = trxs.map(t => [
+    t.trxId, t.tanggal, t.kasir, t.tipe,
+    Number(t.total || 0), Number(t.hpp || 0), Number(t.profit || 0)
+  ]);
+
+  thead.innerHTML = `<tr>${ACTIVE_REP_HEADERS.map(h => `<th>${h}</th>`).join('')}</tr>`;
+  tbody.innerHTML = trxs.map(t => `
+    <tr>
+      <td><strong>${t.trxId}</strong></td>
+      <td>${t.tanggal}</td>
+      <td>${t.kasir}</td>
+      <td><span class="badge ${t.tipe === 'CASH' ? 'badge-ok' : 'badge-warn'}">${t.tipe}</span></td>
+      <td>Rp ${Number(t.total || 0).toLocaleString('id-ID')}</td>
+      <td>Rp ${Number(t.hpp || 0).toLocaleString('id-ID')}</td>
+      <td style="color:var(--primary); font-weight:700;">Rp ${Number(t.profit || 0).toLocaleString('id-ID')}</td>
+    </tr>
+  `).join('') || `<tr><td colspan="7" style="text-align:center; padding:24px; color:#94A3B8;">Belum ada transaksi penjualan pada periode ${formatIndoDate(startDate)} s/d ${formatIndoDate(endDate)}.</td></tr>`;
+
+  if (tfoot) {
+    tfoot.innerHTML = trxs.length ? `
+      <tr>
+        <td colspan="4" style="text-align:right;">TOTAL PERIODE TERPILIH</td>
+        <td>Rp ${omzet.toLocaleString('id-ID')}</td>
+        <td>Rp ${hpp.toLocaleString('id-ID')}</td>
+        <td style="color:var(--primary);">Rp ${laba.toLocaleString('id-ID')}</td>
+      </tr>
+    ` : '';
+  }
+}
+
+function filterReportTableRows(keyword) {
+  const q = String(keyword || '').trim().toLowerCase();
+  const rows = document.querySelectorAll('#rv-table-body tr');
+  rows.forEach(tr => {
+    tr.style.display = !q || tr.textContent.toLowerCase().includes(q) ? '' : 'none';
+  });
+}
+
+function exportActiveReportCSV() {
+  if (!ACTIVE_REP_ROWS || ACTIVE_REP_ROWS.length === 0) {
+    return alert('Tidak ada data laporan untuk diekspor.');
+  }
+  const csv = [
+    ACTIVE_REP_HEADERS.join(','),
+    ...ACTIVE_REP_ROWS.map(r => r.map(v => `"${String(v ?? '').replace(/"/g, '""')}"`).join(','))
+  ].join('\n');
+  const fname = `${(ACTIVE_REP_OBJ?.id || 'LAPORAN_KONTER')}_${getTodayIsoDate()}.csv`;
+  triggerDownloadFile(csv, fname, 'text/csv;charset=utf-8;');
+}
+
+function printActiveReport() {
+  const tabRep = document.getElementById('tab-reports');
+  if (!tabRep) return;
+  const start = formatIndoDate(document.getElementById('rv-start-date')?.value);
+  const end = formatIndoDate(document.getElementById('rv-end-date')?.value);
+
+  const pStore = document.getElementById('print-rep-store');
+  const pTitle = document.getElementById('print-rep-title');
+  const pPeriod = document.getElementById('print-rep-period');
+  if (pStore) pStore.textContent = (typeof SESSION !== 'undefined' && SESSION) ? SESSION.store.namaToko : 'DANISH CELL';
+  if (pTitle) pTitle.textContent = ACTIVE_REP_OBJ ? ACTIVE_REP_OBJ.title : 'Laporan Konter';
+  if (pPeriod) pPeriod.textContent = `Periode: ${start} s/d ${end}`;
+
+  tabRep.classList.add('printing');
+  window.print();
+  tabRep.classList.remove('printing');
+}
 // =========================================================
 // TAB BLIND STOCK OPNAME (SO) UNIT HP & AKSESORIS
 // =========================================================
