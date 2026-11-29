@@ -57,7 +57,17 @@ const ApiClient = {
       body: JSON.stringify(body)
     });
 
-    const res = await response.json();
+    const rawText = await response.text();
+    if (!rawText || !rawText.trim()) {
+      throw new Error(`Server Apps Script mengembalikan respons kosong (HTTP ${response.status}). Periksa tab Executions di Apps Script.`);
+    }
+
+    let res;
+    try {
+      res = JSON.parse(rawText);
+    } catch (e) {
+      throw new Error(`Respons server bukan JSON valid (HTTP ${response.status}). Pastikan Web App sudah di-deploy ulang dengan akses "Anyone".`);
+    }
 
     // Perbarui referensi waktu server jika tersedia untuk mencegah manipulasi jam lokal
     if (res.serverTimestamp) {
@@ -79,7 +89,6 @@ const ApiClient = {
   syncMasterData: async function(endpoint = 'pos/master-data') {
     if (typeof LocalDB === 'undefined') return null;
 
-    // Pastikan antrean transaksi lokal dikirim dulu bila online
     if (navigator.onLine) {
       await this.syncQueue();
     }
@@ -93,7 +102,6 @@ const ApiClient = {
       data.members || []
     );
 
-    // Jika masih ada transaksi PENDING (misal gagal terkirim), pastikan IMEI di dalamnya tetap berstatus SOLD
     const stillPending = await LocalDB.getPendingTransactions();
     for (const trx of stillPending) {
       if (Array.isArray(trx.items)) {
@@ -169,7 +177,6 @@ const ApiClient = {
 
     this._isSyncing = true;
     try {
-      // 1. Sinkronkan Transaksi Penjualan (termasuk detail IMEI unit HP) / PPOB / Cash Out yang tertunda
       if (pendingTrx.length > 0) {
         this.updateSyncBadge('SYNCING', pendingTrx.length);
         const res = await this.call('pos/sync-trx', { transactions: pendingTrx });
@@ -178,13 +185,11 @@ const ApiClient = {
           await LocalDB.markTransactionsSynced(res.syncedIds);
         }
 
-        // Catat peringatan ke audit log jika server mendeteksi nomor IMEI terjual ganda saat offline
         if (res && Array.isArray(res.imeiConflicts) && res.imeiConflicts.length > 0) {
           await LocalDB.logAudit('IMEI_CONFLICT', res.imeiConflicts);
         }
       }
 
-      // 2. Sinkronkan Log Audit Lokal (menggunakan log.log_id sesuai skema Dexie)
       if (typeof db !== 'undefined' && db.audit_logs) {
         const pendingLogs = await db.audit_logs.where('sync_status').equals('PENDING').toArray();
         for (const log of pendingLogs) {
