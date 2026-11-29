@@ -2628,41 +2628,543 @@ function submitUser() {
     loadUsersTable();
   }, 'Menyimpan Data Staf Konter...');
 }
+// =========================================================
+// TAB IDENTITAS KONTER HP & PREFERENSI OPERASIONAL (15 PANEL + MODAL)
+// =========================================================
+let EDC_MACHINES_LIST = [];
+let IMPORT_CSV_MASTER_ROWS = [];
 
-// =========================================================
-// TAB IDENTITAS KONTER HP & PREFERENSI OPERASIONAL
-// =========================================================
+function switchCompanyTopMode(mode) {
+  if (mode === 'preferensi') {
+    const firstBtn = document.querySelector('#tab-company .pref-nav-btn');
+    switchPrefPanel('perusahaan', firstBtn);
+  }
+}
+
+function switchPrefPanel(panelKey, btn) {
+  document.querySelectorAll('#tab-company .pref-panel').forEach(p => {
+    p.style.display = 'none';
+  });
+  document.querySelectorAll('#tab-company .pref-nav-btn').forEach(b => {
+    b.classList.remove('btn-blue');
+    b.classList.add('btn-dark');
+  });
+
+  const target = document.getElementById('pref-panel-' + panelKey);
+  if (target) target.style.display = 'block';
+  if (btn) {
+    btn.classList.remove('btn-dark');
+    btn.classList.add('btn-blue');
+  }
+
+  if (panelKey === 'pembulatan') runRoundingSimulation();
+  if (panelKey === 'timbangan') runScaleBarcodeSimulation();
+}
+
+function handleCompanyLogoUpload(event) {
+  const file = event.target.files && event.target.files[0];
+  if (!file) return;
+  if (file.size > 1024 * 1024) {
+    return alert('Ukuran file logo maksimal 1 MB.');
+  }
+  const reader = new FileReader();
+  reader.onload = function(e) {
+    const img = document.getElementById('cfgLogoPreviewImg');
+    const ph = document.getElementById('cfgLogoPlaceholder');
+    if (img) {
+      img.src = e.target.result;
+      img.style.display = 'block';
+    }
+    if (ph) ph.style.display = 'none';
+  };
+  reader.readAsDataURL(file);
+}
+
+function clearCompanyLogo() {
+  const img = document.getElementById('cfgLogoPreviewImg');
+  const ph = document.getElementById('cfgLogoPlaceholder');
+  const inp = document.getElementById('cfgLogoFileInput');
+  if (img) {
+    img.src = '';
+    img.style.display = 'none';
+  }
+  if (ph) ph.style.display = 'inline';
+  if (inp) inp.value = '';
+}
+
+function runRoundingSimulation() {
+  const enabled = document.getElementById('cfgRoundEnabled')?.checked;
+  const dirUp = document.getElementById('cfgRoundUp')?.checked;
+  const step = Number(document.getElementById('cfgRoundStep')?.value || 100);
+  const rawVal = Number(document.getElementById('cfgRoundSimInput')?.value || 0);
+
+  let rounded = rawVal;
+  if (enabled && step > 0) {
+    rounded = dirUp ? Math.ceil(rawVal / step) * step : Math.floor(rawVal / step) * step;
+  }
+
+  const outEl = document.getElementById('cfgRoundSimOutput');
+  if (outEl) outEl.textContent = rounded.toLocaleString('id-ID');
+
+  const sampleBase = 32044;
+  let sampleRounded = sampleBase;
+  if (enabled && step > 0) {
+    sampleRounded = dirUp ? Math.ceil(sampleBase / step) * step : Math.floor(sampleBase / step) * step;
+  }
+  const diff = sampleRounded - sampleBase;
+  const elDiff = document.getElementById('cfgRoundReceiptDiff');
+  const elTot = document.getElementById('cfgRoundReceiptTotal');
+  const elChg = document.getElementById('cfgRoundReceiptChange');
+  if (elDiff) elDiff.textContent = (diff > 0 ? '+' : '') + diff;
+  if (elTot) elTot.textContent = sampleRounded.toLocaleString('id-ID');
+  if (elChg) elChg.textContent = (35000 - sampleRounded).toLocaleString('id-ID');
+}
+
+function runScaleBarcodeSimulation() {
+  const rawCode = String(document.getElementById('cfgScaleSampleBarcode')?.value || '').trim();
+  const valLen = Math.max(1, Number(document.getElementById('cfgScaleValueLen')?.value || 6));
+  const ignoreCheck = document.getElementById('cfgScaleIgnoreCheckDigit')?.checked;
+  const decPos = Math.max(0, Number(document.getElementById('cfgScaleDecimalPos')?.value || 2));
+
+  const effective = ignoreCheck && rawCode.length > 1 ? rawCode.slice(0, -1) : rawCode;
+  const pluPart = effective.length > valLen ? effective.slice(0, effective.length - valLen) : effective;
+  const valPart = effective.length > valLen ? effective.slice(-valLen) : '0';
+  const parsedNum = Number(valPart) / Math.pow(10, decPos);
+
+  if (document.getElementById('cfgScaleOutPlu')) document.getElementById('cfgScaleOutPlu').value = pluPart;
+  if (document.getElementById('cfgScaleOutRaw')) document.getElementById('cfgScaleOutRaw').value = valPart;
+  if (document.getElementById('cfgScaleOutParsed')) document.getElementById('cfgScaleOutParsed').value = parsedNum.toLocaleString('id-ID');
+}
+
+function openCustomerDisplayWindow() {
+  const promoText = document.getElementById('cfgDualDisplayPromoText')?.value || 'Selamat Datang di DANISH CELL!';
+  const bannerUrl = document.getElementById('cfgDualDisplayBannerUrl')?.value || '';
+  const storeName = document.getElementById('cfgCompanyName')?.value || 'DANISH CELL';
+
+  const win = window.open('', 'DanishCustomerDisplay', 'width=960,height=600');
+  if (!win) return alert('Pop-up diblokir browser. Izinkan pop-up untuk membuka Layar Pelanggan.');
+  win.document.write(`
+    <html><head><title>Customer Display - ${storeName}</title>
+    <style>body{margin:0;font-family:sans-serif;background:#0B192C;color:#fff;display:flex;flex-direction:column;height:100vh;}
+    header{padding:18px 28px;background:#1D4ED8;display:flex;justify-content:space-between;align-items:center;}
+    main{flex:1;display:grid;grid-template-columns:1.2fr 1fr;gap:20px;padding:24px;}
+    .box{background:#132744;border-radius:16px;padding:20px;border:1px solid rgba(255,255,255,0.1);}
+    marquee{background:#F59E0B;color:#0F172A;font-weight:800;padding:10px;font-size:16px;}</style></head>
+    <body>
+      <header><h2 style="margin:0;">${storeName}</h2><span>Customer Display Preview</span></header>
+      <main>
+        <div class="box"><h3>Rincian Belanja Anda</h3><p style="color:#94A3B8;">Menunggu kasir memindai unit HP / aksesoris...</p>
+          <div style="margin-top:auto;padding-top:40px;font-size:36px;font-weight:900;color:#34D399;">Total: Rp 0</div>
+        </div>
+        <div class="box" style="display:flex;align-items:center;justify-content:center;text-align:center;">
+          ${bannerUrl ? `<img src="${bannerUrl}" style="max-width:100%;max-height:340px;border-radius:12px;">` : `<div><h2>Promo Spesial Hari Ini</h2><p>${promoText}</p></div>`}
+        </div>
+      </main>
+      <marquee>${promoText}</marquee>
+    </body></html>
+  `);
+  win.document.close();
+}
+
+function collectCompanyPreferencesPayload() {
+  const logoImg = document.getElementById('cfgLogoPreviewImg');
+  return {
+    namaPerusahaan: document.getElementById('cfgCompanyName')?.value.trim() || 'DANISH CELL',
+    jenisUsaha: document.getElementById('cfgCompanyType')?.value || '',
+    alamat: document.getElementById('cfgCompanyAddress')?.value.trim() || '',
+    telepon: document.getElementById('cfgCompanyPhone')?.value.trim() || '',
+    sosmed: document.getElementById('cfgCompanyFax')?.value.trim() || '',
+    npwp: document.getElementById('cfgCompanyNpwp')?.value.trim() || '',
+    footerNota: document.getElementById('cfgReceiptFooter')?.value.trim() || '',
+    logoDataUrl: (logoImg && logoImg.style.display !== 'none') ? logoImg.src : '',
+    tglMulaiData: document.getElementById('cfgStartDataDate')?.value || '',
+    // Pajak
+    taxEnabled: Boolean(document.getElementById('cfgTaxEnabled')?.checked),
+    taxMainName: document.getElementById('cfgTaxMainName')?.value || 'PPN',
+    taxMainCode: document.getElementById('cfgTaxMainCode')?.value || 'P',
+    ppnDefault: Number(document.getElementById('cfgTaxPct')?.value || 0),
+    taxExtraEnabled: Boolean(document.getElementById('cfgTaxExtraEnabled')?.checked),
+    taxExtraName: document.getElementById('cfgTaxExtraName')?.value || 'PB1',
+    taxExtraCode: document.getElementById('cfgTaxExtraCode')?.value || 'B',
+    taxExtraPct: Number(document.getElementById('cfgTaxExtraPct')?.value || 0),
+    taxInclusive: Boolean(document.getElementById('cfgTaxInclusive')?.checked),
+    taxBeforeDiscount: Boolean(document.getElementById('cfgTaxBeforeDiscount')?.checked),
+    taxOnlineEnabled: Boolean(document.getElementById('cfgTaxOnlineEnabled')?.checked),
+    taxNopd: document.getElementById('cfgTaxNopd')?.value || '',
+    taxOnlineFolder: document.getElementById('cfgTaxOnlineFolder')?.value || '',
+    taxOnlinePrefix: document.getElementById('cfgTaxOnlinePrefix')?.value || 'R',
+    // Pembayaran & QRIS
+    payCash: Boolean(document.getElementById('cfgPayCash')?.checked),
+    payQris: Boolean(document.getElementById('cfgPayQris')?.checked),
+    payEdc: Boolean(document.getElementById('cfgPayEdc')?.checked),
+    payTempo: Boolean(document.getElementById('cfgPayTempo')?.checked),
+    qrisMode: document.getElementById('cfgQrisMode')?.value || 'OFFLINE_EMVCO',
+    qrisProvider: document.getElementById('cfgQrisProvider')?.value || 'MIDTRANS',
+    qrisStaticPayload: document.getElementById('cfgQrisStaticPayload')?.value.trim() || '',
+    qrisServerKey: document.getElementById('cfgQrisServerKey')?.value.trim() || '',
+    qrisIsProd: Boolean(document.getElementById('cfgQrisIsProd')?.checked),
+    // Pembulatan
+    roundEnabled: Boolean(document.getElementById('cfgRoundEnabled')?.checked),
+    roundDir: document.getElementById('cfgRoundUp')?.checked ? 'UP' : 'DOWN',
+    roundStep: Number(document.getElementById('cfgRoundStep')?.value || 100),
+    // Tipe Transaksi & Biaya & Packing
+    orderRetail: Boolean(document.getElementById('cfgOrderRetail')?.checked),
+    orderTakeAway: Boolean(document.getElementById('cfgOrderTakeAway')?.checked),
+    orderDineIn: Boolean(document.getElementById('cfgOrderDineIn')?.checked),
+    orderDelivery: Boolean(document.getElementById('cfgOrderDelivery')?.checked),
+    extraFeeLabel: document.getElementById('cfgExtraFeeLabel')?.value || 'Biaya Admin',
+    extraFeeType: document.getElementById('cfgExtraFeeType')?.value || 'NONE',
+    extraFeeVal: Number(document.getElementById('cfgExtraFeeVal')?.value || 0),
+    bagEnabled: document.getElementById('cfgBagEnabled')?.value === 'true',
+    bagName: document.getElementById('cfgBagName')?.value || 'Paperbag Eksklusif Danish Cell',
+    bagPrice: Number(document.getElementById('cfgBagPrice')?.value || 0),
+    // Kode PLU Khusus
+    scaleEnabled: Boolean(document.getElementById('cfgScaleEnabled')?.checked),
+    scaleMode: document.getElementById('cfgScaleModePrice')?.checked ? 'PRICE' : 'WEIGHT',
+    scaleValueLen: Number(document.getElementById('cfgScaleValueLen')?.value || 6),
+    scaleIgnoreCheckDigit: Boolean(document.getElementById('cfgScaleIgnoreCheckDigit')?.checked),
+    scaleDecimalPos: Number(document.getElementById('cfgScaleDecimalPos')?.value || 2),
+    // Distributor & Layar Pelanggan
+    defaultSupTermin: Number(document.getElementById('cfgDefaultSupTermin')?.value || 14),
+    autoUpdateHpp: document.getElementById('cfgAutoUpdateHpp')?.value || 'AVERAGE',
+    dualDisplayEnabled: Boolean(document.getElementById('cfgDualDisplayEnabled')?.checked),
+    dualDisplayPromoText: document.getElementById('cfgDualDisplayPromoText')?.value || '',
+    dualDisplayBannerUrl: document.getElementById('cfgDualDisplayBannerUrl')?.value || '',
+    // Poin, Level Harga, Penomoran, Kolom Kustom, Shift
+    poinNominal: Number(document.getElementById('cfgPointEarnStep')?.value || 50000),
+    pointRedeemVal: Number(document.getElementById('cfgPointRedeemVal')?.value || 500),
+    pointMinRedeem: Number(document.getElementById('cfgPointMinRedeem')?.value || 20),
+    tier1Name: document.getElementById('cfgTier1Name')?.value || 'Harga Ecer',
+    tier2Name: document.getElementById('cfgTier2Name')?.value || 'Member VIP',
+    tier3Name: document.getElementById('cfgTier3Name')?.value || 'Reseller Konter',
+    tier4Name: document.getElementById('cfgTier4Name')?.value || 'Grosir Aksesoris',
+    tier5Name: document.getElementById('cfgTier5Name')?.value || 'Harga Khusus / Promo',
+    prefixStruk: document.getElementById('cfgPrefixStruk')?.value || 'DC-',
+    prefixLpb: document.getElementById('cfgPrefixLpb')?.value || 'KLK-',
+    numberReset: document.getElementById('cfgNumberReset')?.value || 'DAILY',
+    customField1: document.getElementById('cfgCustomField1')?.value || '',
+    customField2: document.getElementById('cfgCustomField2')?.value || '',
+    shift1Name: document.getElementById('cfgShift1Name')?.value || 'Shift-Pagi',
+    shift1Start: document.getElementById('cfgShift1Start')?.value || '08:30',
+    shift1End: document.getElementById('cfgShift1End')?.value || '15:30',
+    shift2Name: document.getElementById('cfgShift2Name')?.value || 'Shift-Malam',
+    shift2Start: document.getElementById('cfgShift2Start')?.value || '15:30',
+    shift2End: document.getElementById('cfgShift2End')?.value || '22:00',
+    shift3Name: document.getElementById('cfgShift3Name')?.value || '',
+    shift3Start: document.getElementById('cfgShift3Start')?.value || '22:00',
+    shift3End: document.getElementById('cfgShift3End')?.value || '08:00',
+    shiftRequireModal: document.getElementById('cfgShiftRequireModal')?.value === 'true',
+    shiftBlindClose: document.getElementById('cfgShiftBlindClose')?.value === 'true',
+    edcMachines: EDC_MACHINES_LIST
+  };
+}
+
+function applyCompanyPreferencesToForm(res) {
+  if (!res) return;
+  const setVal = (id, v) => { const el = document.getElementById(id); if (el && v !== undefined && v !== null) el.value = v; };
+  const setChk = (id, v) => { const el = document.getElementById(id); if (el && v !== undefined) el.checked = Boolean(v); };
+
+  setVal('cfgCompanyName', res.namaPerusahaan || ((typeof SESSION !== 'undefined' && SESSION) ? SESSION.store.namaToko : 'DANISH CELL'));
+  setVal('cfgCompanyType', res.jenisUsaha);
+  setVal('cfgCompanyAddress', res.alamat);
+  setVal('cfgCompanyPhone', res.telepon);
+  setVal('cfgCompanyFax', res.sosmed);
+  setVal('cfgCompanyNpwp', res.npwp);
+  setVal('cfgReceiptFooter', res.footerNota);
+  setVal('cfgStartDataDate', res.tglMulaiData);
+
+  if (res.logoDataUrl) {
+    const img = document.getElementById('cfgLogoPreviewImg');
+    const ph = document.getElementById('cfgLogoPlaceholder');
+    if (img) { img.src = res.logoDataUrl; img.style.display = 'block'; }
+    if (ph) ph.style.display = 'none';
+  }
+
+  setChk('cfgTaxEnabled', res.taxEnabled);
+  setVal('cfgTaxMainName', res.taxMainName);
+  setVal('cfgTaxMainCode', res.taxMainCode);
+  setVal('cfgTaxPct', res.ppnDefault);
+  setChk('cfgTaxExtraEnabled', res.taxExtraEnabled);
+  setVal('cfgTaxExtraName', res.taxExtraName);
+  setVal('cfgTaxExtraCode', res.taxExtraCode);
+  setVal('cfgTaxExtraPct', res.taxExtraPct);
+  if (res.taxInclusive !== undefined) setChk('cfgTaxInclusive', res.taxInclusive);
+  setChk('cfgTaxBeforeDiscount', res.taxBeforeDiscount);
+  setChk('cfgTaxOnlineEnabled', res.taxOnlineEnabled);
+  setVal('cfgTaxNopd', res.taxNopd);
+  setVal('cfgTaxOnlineFolder', res.taxOnlineFolder);
+  setVal('cfgTaxOnlinePrefix', res.taxOnlinePrefix);
+
+  if (res.payCash !== undefined) setChk('cfgPayCash', res.payCash);
+  if (res.payQris !== undefined) setChk('cfgPayQris', res.payQris);
+  if (res.payEdc !== undefined) setChk('cfgPayEdc', res.payEdc);
+  if (res.payTempo !== undefined) setChk('cfgPayTempo', res.payTempo);
+  setVal('cfgQrisMode', res.qrisMode);
+  setVal('cfgQrisProvider', res.qrisProvider);
+  setVal('cfgQrisStaticPayload', res.qrisStaticPayload);
+  setVal('cfgQrisServerKey', res.qrisServerKey);
+  setChk('cfgQrisIsProd', res.qrisIsProd);
+
+  setChk('cfgRoundEnabled', res.roundEnabled);
+  if (res.roundDir === 'UP' && document.getElementById('cfgRoundUp')) document.getElementById('cfgRoundUp').checked = true;
+  else if (document.getElementById('cfgRoundDown')) document.getElementById('cfgRoundDown').checked = true;
+  setVal('cfgRoundStep', res.roundStep);
+  runRoundingSimulation();
+
+  if (res.orderRetail !== undefined) setChk('cfgOrderRetail', res.orderRetail);
+  if (res.orderTakeAway !== undefined) setChk('cfgOrderTakeAway', res.orderTakeAway);
+  setChk('cfgOrderDineIn', res.orderDineIn);
+  setChk('cfgOrderDelivery', res.orderDelivery);
+  setVal('cfgExtraFeeLabel', res.extraFeeLabel);
+  setVal('cfgExtraFeeType', res.extraFeeType);
+  setVal('cfgExtraFeeVal', res.extraFeeVal);
+  if (res.bagEnabled !== undefined) setVal('cfgBagEnabled', String(Boolean(res.bagEnabled)));
+  setVal('cfgBagName', res.bagName);
+  setVal('cfgBagPrice', res.bagPrice);
+
+  setChk('cfgScaleEnabled', res.scaleEnabled);
+  if (res.scaleMode === 'PRICE' && document.getElementById('cfgScaleModePrice')) document.getElementById('cfgScaleModePrice').checked = true;
+  setVal('cfgScaleValueLen', res.scaleValueLen);
+  setChk('cfgScaleIgnoreCheckDigit', res.scaleIgnoreCheckDigit);
+  setVal('cfgScaleDecimalPos', res.scaleDecimalPos);
+  runScaleBarcodeSimulation();
+
+  setVal('cfgDefaultSupTermin', res.defaultSupTermin);
+  setVal('cfgAutoUpdateHpp', res.autoUpdateHpp);
+  setChk('cfgDualDisplayEnabled', res.dualDisplayEnabled);
+  setVal('cfgDualDisplayPromoText', res.dualDisplayPromoText);
+  setVal('cfgDualDisplayBannerUrl', res.dualDisplayBannerUrl);
+
+  setVal('cfgPointEarnStep', res.poinNominal);
+  setVal('cfgPointRedeemVal', res.pointRedeemVal);
+  setVal('cfgPointMinRedeem', res.pointMinRedeem);
+  setVal('cfgTier1Name', res.tier1Name);
+  setVal('cfgTier2Name', res.tier2Name);
+  setVal('cfgTier3Name', res.tier3Name);
+  setVal('cfgTier4Name', res.tier4Name);
+  setVal('cfgTier5Name', res.tier5Name);
+  setVal('cfgPrefixStruk', res.prefixStruk);
+  setVal('cfgPrefixLpb', res.prefixLpb);
+  setVal('cfgNumberReset', res.numberReset);
+  setVal('cfgCustomField1', res.customField1);
+  setVal('cfgCustomField2', res.customField2);
+
+  setVal('cfgShift1Name', res.shift1Name);
+  setVal('cfgShift1Start', res.shift1Start);
+  setVal('cfgShift1End', res.shift1End);
+  setVal('cfgShift2Name', res.shift2Name);
+  setVal('cfgShift2Start', res.shift2Start);
+  setVal('cfgShift2End', res.shift2End);
+  setVal('cfgShift3Name', res.shift3Name);
+  setVal('cfgShift3Start', res.shift3Start);
+  setVal('cfgShift3End', res.shift3End);
+  if (res.shiftRequireModal !== undefined) setVal('cfgShiftRequireModal', String(Boolean(res.shiftRequireModal)));
+  if (res.shiftBlindClose !== undefined) setVal('cfgShiftBlindClose', String(Boolean(res.shiftBlindClose)));
+
+  if (Array.isArray(res.edcMachines)) EDC_MACHINES_LIST = res.edcMachines;
+}
+
 function loadCompanyPreferences() {
+  try {
+    const localSaved = JSON.parse(localStorage.getItem('POS_COMPANY_PREFS') || 'null');
+    if (localSaved) applyCompanyPreferencesToForm(localSaved);
+  } catch (e) { /* abaikan */ }
+
   callAdminApi('admin/get-preferences', {}, res => {
     if (!res) return;
-    if (document.getElementById('cmpNama')) document.getElementById('cmpNama').value = res.namaPerusahaan || '';
-    if (document.getElementById('cmpNpwp')) document.getElementById('cmpNpwp').value = res.npwp || '';
-    if (document.getElementById('cmpTelepon')) document.getElementById('cmpTelepon').value = res.telepon || '';
-    if (document.getElementById('cmpEmail')) document.getElementById('cmpEmail').value = res.email || '';
-    if (document.getElementById('cmpAlamat')) document.getElementById('cmpAlamat').value = res.alamat || '';
-    if (document.getElementById('cmpDefaultHarga')) document.getElementById('cmpDefaultHarga').value = res.defaultHarga || 'ECER';
-    if (document.getElementById('cmpPpnDefault')) document.getElementById('cmpPpnDefault').value = res.ppnDefault || 0;
-    if (document.getElementById('cmpPoinNominal')) document.getElementById('cmpPoinNominal').value = res.poinNominal || 50000;
-    if (document.getElementById('cmpAllowMinus')) document.getElementById('cmpAllowMinus').value = String(Boolean(res.allowMinus));
+    localStorage.setItem('POS_COMPANY_PREFS', JSON.stringify(res));
+    applyCompanyPreferencesToForm(res);
   }, 'Memuat Profil & Pengaturan Konter...', true);
 }
 
-function submitCompanyPreferences() {
-  const payload = {
-    namaPerusahaan: document.getElementById('cmpNama').value.trim(),
-    npwp: document.getElementById('cmpNpwp').value.trim(),
-    telepon: document.getElementById('cmpTelepon').value.trim(),
-    email: document.getElementById('cmpEmail').value.trim(),
-    alamat: document.getElementById('cmpAlamat').value.trim(),
-    defaultHarga: document.getElementById('cmpDefaultHarga').value,
-    ppnDefault: Number(document.getElementById('cmpPpnDefault').value) || 0,
-    poinNominal: Number(document.getElementById('cmpPoinNominal').value) || 50000,
-    allowMinus: document.getElementById('cmpAllowMinus').value === 'true'
-  };
-
+function saveCompanyPreferences() {
+  const payload = collectCompanyPreferencesPayload();
+  localStorage.setItem('POS_COMPANY_PREFS', JSON.stringify(payload));
   callAdminApi('admin/save-preferences', payload, res => {
-    alert(res.message || 'Identitas & Pengaturan Konter HP berhasil disimpan.');
-  }, 'Menyimpan Profil Konter...');
+    alert(res?.message || 'Identitas & Preferensi Konter HP berhasil disimpan.');
+  }, 'Menyimpan Preferensi Konter...');
+}
+
+function saveAdminQrisConfig() {
+  saveCompanyPreferences();
+}
+
+// --- MODAL TOOLBAR 1: IMPOR CSV/EXCEL ---
+function openImportMasterModal() {
+  IMPORT_CSV_MASTER_ROWS = [];
+  const inp = document.getElementById('csvImportFileInput');
+  const box = document.getElementById('csvImportPreviewBox');
+  if (inp) inp.value = '';
+  if (box) box.innerHTML = '<small style="color:var(--text-muted);">Pilih file .CSV di atas untuk melihat pratinjau data.</small>';
+  document.getElementById('importMasterModal')?.classList.add('open');
+}
+
+function downloadImportTemplateCSV() {
+  const csv = [
+    'SKU,IMEI_Barcode,Tipe_HP_Nama_Barang,Kategori,Satuan,Harga_Modal,Harga_Jual,Stok_Awal',
+    'HP-IP15-128,354829104928172,iPhone 15 128GB Black iBox,HP Baru,UNIT,12800000,13499000,2',
+    'HP-A55-256,358910283746519,Samsung Galaxy A55 5G 8/256GB,HP Baru,UNIT,4650000,4999000,3',
+    'ACC-CHG-20W,8991234567890,Adapter Charger 20W Fast Charging,Aksesoris,PCS,45000,85000,20'
+  ].join('\n');
+  triggerDownloadFile(csv, 'Template_Import_DANISH_CELL.csv', 'text/csv;charset=utf-8;');
+}
+
+function previewCsvImportFile(event) {
+  const file = event.target.files && event.target.files[0];
+  const box = document.getElementById('csvImportPreviewBox');
+  if (!file || !box) return;
+
+  const reader = new FileReader();
+  reader.onload = function(e) {
+    const lines = String(e.target.result || '').split(/\r?\n/).filter(l => l.trim() !== '');
+    if (lines.length < 2) {
+      box.innerHTML = '<span style="color:var(--red);">File CSV kosong atau tidak memiliki baris data.</span>';
+      return;
+    }
+
+    IMPORT_CSV_MASTER_ROWS = [];
+    for (let i = 1; i < lines.length; i++) {
+      const cols = lines[i].split(',').map(c => c.replace(/^"|"$/g, '').trim());
+      if (cols.length >= 3 && cols[0] && cols[2]) {
+        IMPORT_CSV_MASTER_ROWS.push({
+          sku: cols[0],
+          barcode: cols[1] || cols[0],
+          nama: cols[2],
+          kategori: cols[3] || 'HP Baru',
+          satuan: cols[4] || 'UNIT',
+          hargaModal: Number(cols[5]) || 0,
+          hargaJual: Number(cols[6]) || 0,
+          saldoAwal: Number(cols[7]) || 0
+        });
+      }
+    }
+
+    box.innerHTML = `
+      <div style="margin-bottom:6px; font-weight:700; color:var(--primary);">Ditemukan ${IMPORT_CSV_MASTER_ROWS.length} baris valid siap impor:</div>
+      <table>
+        <thead><tr><th>SKU</th><th>IMEI / Barcode</th><th>Nama Barang</th><th>Kategori</th><th>Modal</th><th>Jual</th><th>Stok</th></tr></thead>
+        <tbody>${IMPORT_CSV_MASTER_ROWS.slice(0, 30).map(r => `
+          <tr><td><strong>${r.sku}</strong></td><td>${r.barcode}</td><td>${r.nama}</td><td>${r.kategori}</td>
+          <td>Rp ${r.hargaModal.toLocaleString('id-ID')}</td><td>Rp ${r.hargaJual.toLocaleString('id-ID')}</td><td>${r.saldoAwal}</td></tr>
+        `).join('')}</tbody>
+      </table>
+    `;
+  };
+  reader.readAsText(file);
+}
+
+function executeCsvMasterImport() {
+  if (!IMPORT_CSV_MASTER_ROWS.length) {
+    return alert('Pilih file CSV yang valid terlebih dahulu.');
+  }
+  callAdminApi('admin/import-products', { items: IMPORT_CSV_MASTER_ROWS }, res => {
+    closeModal('importMasterModal');
+    alert(res?.message || `${IMPORT_CSV_MASTER_ROWS.length} item berhasil diimpor ke database.`);
+    loadMasterCatalog();
+  }, 'Mengimpor Data Master CSV...');
+}
+
+// --- MODAL TOOLBAR 2: GRUP PENGGUNA (HAK AKSES) ---
+function openRoleMatrixModal() {
+  document.getElementById('roleMatrixModal')?.classList.add('open');
+}
+
+// --- MODAL TOOLBAR 3: GANTI PIN OTORISASI ---
+function openChangePinModal() {
+  ['pinOldInput', 'pinNewInput', 'pinConfirmInput'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.value = '';
+  });
+  document.getElementById('changePinModal')?.classList.add('open');
+}
+
+function submitChangeMyPin() {
+  const oldPin = document.getElementById('pinOldInput')?.value.trim() || '';
+  const newPin = document.getElementById('pinNewInput')?.value.trim() || '';
+  const confirmPin = document.getElementById('pinConfirmInput')?.value.trim() || '';
+
+  if (!oldPin || !newPin) return alert('PIN lama dan PIN baru wajib diisi.');
+  if (!/^\d{4,6}$/.test(newPin)) return alert('PIN baru harus terdiri dari 4 sampai 6 digit angka.');
+  if (newPin !== confirmPin) return alert('Konfirmasi PIN baru tidak cocok.');
+
+  callAdminApi('admin/change-pin', { oldPin, newPin }, res => {
+    closeModal('changePinModal');
+    alert(res?.message || 'PIN otorisasi berhasil diperbarui.');
+  }, 'Memperbarui PIN Otorisasi...');
+}
+
+// --- MODAL TOOLBAR 4: EDC & KARTU PEMBAYARAN ---
+function openEdcCardModal() {
+  if (!EDC_MACHINES_LIST.length) {
+    try {
+      const saved = JSON.parse(localStorage.getItem('POS_COMPANY_PREFS') || 'null');
+      if (saved && Array.isArray(saved.edcMachines) && saved.edcMachines.length) {
+        EDC_MACHINES_LIST = saved.edcMachines;
+      } else {
+        EDC_MACHINES_LIST = [
+          { name: 'EDC BCA / Transfer BCA', type: 'DEBIT', mdr: 0 },
+          { name: 'EDC Mandiri / Livin', type: 'DEBIT', mdr: 0 },
+          { name: 'QRIS Dinamis Konter', type: 'QRIS_DYNAMIC', mdr: 0.7 }
+        ];
+      }
+    } catch (e) { /* abaikan */ }
+  }
+  renderEdcMachinesTable();
+  document.getElementById('edcCardModal')?.classList.add('open');
+}
+
+function renderEdcMachinesTable() {
+  const tbody = document.getElementById('edcTableBody');
+  if (!tbody) return;
+  tbody.innerHTML = EDC_MACHINES_LIST.map((m, idx) => `
+    <tr>
+      <td><strong>${m.name}</strong></td>
+      <td><span class="badge badge-ok">${m.type}</span></td>
+      <td>${Number(m.mdr || 0)}%</td>
+      <td><button type="button" class="btn btn-red btn-sm" onclick="removeEdcMachine(${idx})">Hapus</button></td>
+    </tr>
+  `).join('') || '<tr><td colspan="4" style="text-align:center; color:var(--text-muted);">Belum ada mesin EDC / rekening terdaftar.</td></tr>';
+}
+
+function addEdcMachine() {
+  const name = document.getElementById('edcNameInput')?.value.trim() || '';
+  const type = document.getElementById('edcTypeInput')?.value || 'DEBIT';
+  const mdr = Number(document.getElementById('edcMdrInput')?.value || 0);
+  if (!name) return alert('Nama Mesin EDC / Bank wajib diisi.');
+
+  EDC_MACHINES_LIST.push({ name, type, mdr });
+  document.getElementById('edcNameInput').value = '';
+  document.getElementById('edcMdrInput').value = '0';
+  renderEdcMachinesTable();
+  saveCompanyPreferences();
+}
+
+function removeEdcMachine(idx) {
+  EDC_MACHINES_LIST.splice(idx, 1);
+  renderEdcMachinesTable();
+  saveCompanyPreferences();
+}
+
+// --- MODAL TOOLBAR 5: FILE DATABASE & BACKUP ---
+function openDatabaseBackupModal() {
+  document.getElementById('databaseBackupModal')?.classList.add('open');
+}
+
+function downloadFullBackupJSON() {
+  const backupObj = {
+    app: 'DANISH CELL POS Enterprise v1.0',
+    exportedAt: new Date().toISOString(),
+    preferences: collectCompanyPreferencesPayload(),
+    categories: cachedCategories,
+    products: MASTER_PRODUCTS_CACHE,
+    members: MEMBERS_CACHE,
+    suppliers: GUDANG_SUPPLIERS_CACHE
+  };
+  triggerDownloadFile(
+    JSON.stringify(backupObj, null, 2),
+    `Backup_Database_DANISH_CELL_${getTodayIsoDate()}.json`,
+    'application/json;charset=utf-8;'
+  );
 }
 
 // =========================================================
