@@ -77,7 +77,14 @@ const ApiClient = {
 
     if (res.status === 200) {
       return res.data;
-    } else if (!isPublic && (res.status === 401 || res.status === 403)) {
+    } else if (
+      !isPublic &&
+      (
+        res.status === 401 ||
+        res.status === 403 ||
+        /SESSION_EXPIRED|UNAUTHORIZED|INVALID_TOKEN/i.test(res.error || '')
+      )
+    ) {
       this.forceLogout('Sesi login Anda telah berakhir atau tidak valid. Silakan login kembali.');
       throw new Error(res.error || 'Sesi tidak valid.');
     } else {

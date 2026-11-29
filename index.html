@@ -6,18 +6,10 @@
   <title>DANISH CELL POS &amp; SIS v1.0</title>
   <link rel="icon" href="data:,">
   <script>
-    const rawSession = localStorage.getItem('DANISH_POS_SESSION') || localStorage.getItem('POS_SESSION') || 'null';
-    const session = JSON.parse(rawSession);
-
-    if (session && (session.token || session.user)) {
-      const role = String(session.user?.role || session.role || '').toUpperCase();
-      window.location.replace(role === 'KASIR' ? 'kasir_konter.html' : 'admin_konter.html');
-    } else {
-      window.location.replace('login_konter.html');
-    }
+    window.location.replace('login_konter.html');
   </script>
 </head>
 <body>
-  <p style="font-family:sans-serif; padding:20px;">Mengarahkan ke sistem DANISH CELL POS...</p>
+  <p style="font-family:sans-serif; padding:20px;">Mengarahkan ke halaman login DANISH CELL POS...</p>
 </body>
 </html>
