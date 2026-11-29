@@ -969,18 +969,15 @@
   <!-- AREA CETAK STRUK THERMAL (58mm / 80mm) & LABEL RAK -->
   <div id="thermalReceiptArea" class="thermal-only"></div>
 
-  <script src="https://unpkg.com/dexie@3.2.4/dist/dexie.min.js"></script>
- <!-- 1. Library Dexie.js WAJIB dimuat paling pertama -->
+  <!-- 1. Library Dexie.js (cukup 1 kali) -->
 <script src="https://unpkg.com/dexie@3.2.4/dist/dexie.min.js"></script>
 
-<!-- 2. Database & API -->
+<!-- 2. Database, API & Keamanan -->
 <script src="JS/js_db.js"></script>
 <script src="JS/js_api.js"></script>
 <script src="JS/js_security.js"></script>
 
-<!-- 3. Modul Admin, Promo & Laporan -->
-<script src="JS/js_promo.js"></script>
-<script src="JS/js_report.js"></script>
-<script src="JS/js_admin.js"></script>
+<!-- 3. Engine Layar Kasir Konter -->
+<script src="JS/js_kasir.js"></script>
 </body>
 </html>
