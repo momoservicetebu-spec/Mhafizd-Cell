@@ -3166,48 +3166,394 @@ function downloadFullBackupJSON() {
     'application/json;charset=utf-8;'
   );
 }
+// =========================================================
+// TAB STUDIO DESAIN LAYAR KASIR, NOTA GARANSI & LABEL IMEI
+// =========================================================
+const DEFAULT_POS_DESIGN = {
+  presetIndex: 0,
+  presets: ['Konter HP 1', 'Konter HP 2 (Minimalis)', 'Mode Cepat Pulsa & Aksesoris'],
+  components: {
+    scanInput: true,
+    activeItemDisplay: true,
+    categoryTabs: true,
+    customerPicker: true,
+    imeiNoteCol: true,
+    quickPpobBtns: true,
+    holdRecallBtns: true,
+    splitPayBtn: true,
+    storeLogo: true
+  },
+  tableCols: {
+    qty: true,
+    name: true,
+    price: true,
+    discount: true,
+    total: true
+  },
+  theme: {
+    headerBg: '#1D4ED8',
+    totalText: '#0F172A',
+    fontSize: '14px'
+  },
+  receipt: {
+    paperWidth: '58mm',
+    showLogo: true,
+    showImei: true,
+    showWarranty: true,
+    warrantyText: 'Garansi Toko 7 Hari (Segel Utuh & Nota Wajib Dibawa).',
+    footerText: 'Terima kasih telah berbelanja di DANISH CELL!'
+  },
+  label: {
+    size: '40x30mm',
+    showPrice: true,
+    showBarcode: true,
+    showSpecs: true
+  }
+};
 
-// =========================================================
-// TAB DESIGN STRUK NOTA GARANSI & TEMA KONTER
-// =========================================================
-function loadDesignSettings() {
-  callAdminApi('admin/get-design', {}, res => {
-    if (!res) return;
-    if (document.getElementById('dsgPaperWidth')) document.getElementById('dsgPaperWidth').value = res.paperWidth || '58mm';
-    if (document.getElementById('dsgShowLogo')) document.getElementById('dsgShowLogo').value = String(res.showLogo !== false);
-    if (document.getElementById('dsgHeaderNote')) document.getElementById('dsgHeaderNote').value = res.headerNote || '';
-    if (document.getElementById('dsgFooterNote')) document.getElementById('dsgFooterNote').value = res.footerNote || 'Garansi toko berlaku 7 hari (segel utuh & bukan human error). Terima kasih telah berbelanja!';
-    if (document.getElementById('dsgThemeColor')) document.getElementById('dsgThemeColor').value = res.themeColor || '#10B981';
-    if (document.getElementById('dsgPosLayout')) document.getElementById('dsgPosLayout').value = res.posLayout || 'TOUCH_GRID';
-    updateStrukPreview();
-  }, 'Memuat Pengaturan Struk Nota Garansi...', true);
+let CURRENT_POS_DESIGN = JSON.parse(JSON.stringify(DEFAULT_POS_DESIGN));
+
+function initDesignStudio() {
+  try {
+    const saved = JSON.parse(localStorage.getItem('POS_DESIGN_CONFIG') || 'null');
+    if (saved) CURRENT_POS_DESIGN = Object.assign({}, DEFAULT_POS_DESIGN, saved);
+  } catch (e) { /* abaikan */ }
+
+  syncDesignCheckboxesToPreview();
+  applyDesignThemeToPreview();
 }
 
-function updateStrukPreview() {
-  const nama = document.getElementById('cmpNama')?.value || ((typeof SESSION !== 'undefined' && SESSION) ? SESSION.store.namaToko : 'DANISH CELL');
-  const alamat = document.getElementById('cmpAlamat')?.value || 'Pusat Penjualan HP & Aksesoris';
-  const header = document.getElementById('dsgHeaderNote')?.value || '';
-  const footer = document.getElementById('dsgFooterNote')?.value || 'Garansi toko 7 hari (segel utuh). Terima kasih!';
+// 1. TOMBOL KANAN ATAS: SWITCH MODE (Layar Kasir / Cetak Nota & Struk / Cetak Label IMEI / Rak)
+function switchDesignStudioTab(mode, btn) {
+  const tabDesign = document.getElementById('tab-design');
+  if (!tabDesign) return;
 
-  if (document.getElementById('prevStrukStore')) document.getElementById('prevStrukStore').textContent = nama;
-  if (document.getElementById('prevStrukAddr')) document.getElementById('prevStrukAddr').textContent = alamat;
-  if (document.getElementById('prevStrukHeader')) document.getElementById('prevStrukHeader').textContent = header;
-  if (document.getElementById('prevStrukFooter')) document.getElementById('prevStrukFooter').textContent = footer;
+  // Update status tombol aktif di kanan atas
+  const topBtns = tabDesign.querySelectorAll('button');
+  topBtns.forEach(b => {
+    const txt = b.textContent.trim();
+    if (txt.includes('Layar Kasir') || txt.includes('Cetak Nota') || txt.includes('Cetak Label')) {
+      b.classList.remove('btn-blue');
+      b.classList.add('btn-dark');
+    }
+  });
+  if (btn) {
+    btn.classList.remove('btn-dark');
+    btn.classList.add('btn-blue');
+  }
+
+  // Tampilkan/sembunyikan kontainer sesuai mode (jika elemen HTML sub-panel tersedia)
+  const panelPos = document.getElementById('design-panel-pos') || tabDesign.querySelector('.design-workspace-grid');
+  let panelNota = document.getElementById('design-panel-nota');
+  let panelLabel = document.getElementById('design-panel-label');
+
+  // Jika sub-panel Nota & Label belum ada di HTML, buat otomatis secara dinamis
+  if (!panelNota && panelPos && panelPos.parentElement) {
+    panelNota = document.createElement('div');
+    panelNota.id = 'design-panel-nota';
+    panelNota.style.display = 'none';
+    panelNota.innerHTML = buildReceiptDesignerHTML();
+    panelPos.parentElement.insertBefore(panelNota, panelPos.nextSibling);
+  }
+  if (!panelLabel && panelPos && panelPos.parentElement) {
+    panelLabel = document.createElement('div');
+    panelLabel.id = 'design-panel-label';
+    panelLabel.style.display = 'none';
+    panelLabel.innerHTML = buildLabelDesignerHTML();
+    panelPos.parentElement.insertBefore(panelLabel, panelPos.nextSibling);
+  }
+
+  if (panelPos) panelPos.style.display = (mode === 'pos' || mode === 'kasir') ? '' : 'none';
+  if (panelNota) panelNota.style.display = (mode === 'nota' || mode === 'struk') ? 'grid' : 'none';
+  if (panelLabel) panelLabel.style.display = (mode === 'label' || mode === 'imei') ? 'grid' : 'none';
 }
 
-function submitDesignSettings() {
-  const payload = {
-    paperWidth: document.getElementById('dsgPaperWidth').value,
-    showLogo: document.getElementById('dsgShowLogo').value === 'true',
-    headerNote: document.getElementById('dsgHeaderNote').value.trim(),
-    footerNote: document.getElementById('dsgFooterNote').value.trim(),
-    themeColor: document.getElementById('dsgThemeColor').value,
-    posLayout: document.getElementById('dsgPosLayout').value
+// 2. PRESET SWITCHER (< Konter HP 1 >) & CHECKBOX PILIHAN KOMPONEN
+function cycleDesignPreset(dir) {
+  const list = CURRENT_POS_DESIGN.presets;
+  CURRENT_POS_DESIGN.presetIndex = (CURRENT_POS_DESIGN.presetIndex + dir + list.length) % list.length;
+  const labelEl = document.getElementById('designPresetTitle');
+  if (labelEl) labelEl.textContent = list[CURRENT_POS_DESIGN.presetIndex];
+
+  if (CURRENT_POS_DESIGN.presetIndex === 1) {
+    CURRENT_POS_DESIGN.components.quickPpobBtns = false;
+    CURRENT_POS_DESIGN.components.categoryTabs = false;
+  } else if (CURRENT_POS_DESIGN.presetIndex === 2) {
+    CURRENT_POS_DESIGN.components.quickPpobBtns = true;
+    CURRENT_POS_DESIGN.components.categoryTabs = true;
+  } else {
+    CURRENT_POS_DESIGN.components = Object.assign({}, DEFAULT_POS_DESIGN.components);
+  }
+  syncDesignCheckboxesToPreview();
+}
+
+function toggleDesignComponent(key, isChecked) {
+  CURRENT_POS_DESIGN.components[key] = Boolean(isChecked);
+  const el = document.querySelector(`[data-pos-comp="${key}"]`);
+  if (el) el.style.display = isChecked ? '' : 'none';
+}
+
+function syncDesignCheckboxesToPreview() {
+  const tabDesign = document.getElementById('tab-design');
+  if (!tabDesign) return;
+  tabDesign.querySelectorAll('input[type="checkbox"][data-comp-key]').forEach(chk => {
+    const k = chk.getAttribute('data-comp-key');
+    if (CURRENT_POS_DESIGN.components[k] !== undefined) {
+      chk.checked = CURRENT_POS_DESIGN.components[k];
+      toggleDesignComponent(k, chk.checked);
+    }
+  });
+}
+
+// 3. TOMBOL KIRI BAWAH: DESAIN KOLOM TABEL
+function openDesignTableColumnsModal() {
+  let modal = document.getElementById('designTableColsModal');
+  if (!modal) {
+    modal = document.createElement('div');
+    modal.id = 'designTableColsModal';
+    modal.className = 'modal-overlay';
+    modal.innerHTML = `
+      <div class="modal-box" style="max-width:440px;">
+        <div class="modal-head">
+          <h3>Desain Kolom Tabel Kasir</h3>
+          <button type="button" class="btn btn-dark btn-sm" onclick="closeModal('designTableColsModal')">Tutup</button>
+        </div>
+        <div class="modal-body" style="display:flex; flex-direction:column; gap:10px;">
+          <label><input type="checkbox" id="colChkQty" checked> Kolom QTY (Jumlah Unit)</label>
+          <label><input type="checkbox" id="colChkName" checked> Kolom Tipe HP / Barang & IMEI</label>
+          <label><input type="checkbox" id="colChkPrice" checked> Kolom @ Harga Satuan</label>
+          <label><input type="checkbox" id="colChkDisc" checked> Kolom Diskon Item</label>
+          <label><input type="checkbox" id="colChkTotal" checked> Kolom Total Harga</label>
+          <button type="button" class="btn btn-blue" style="margin-top:8px;" onclick="applyTableColumnsDesign()">Terapkan Kolom</button>
+        </div>
+      </div>`;
+    document.body.appendChild(modal);
+  }
+  const c = CURRENT_POS_DESIGN.tableCols;
+  document.getElementById('colChkQty').checked = c.qty;
+  document.getElementById('colChkName').checked = c.name;
+  document.getElementById('colChkPrice').checked = c.price;
+  document.getElementById('colChkDisc').checked = c.discount;
+  document.getElementById('colChkTotal').checked = c.total;
+  modal.classList.add('open');
+}
+
+function applyTableColumnsDesign() {
+  CURRENT_POS_DESIGN.tableCols = {
+    qty: document.getElementById('colChkQty').checked,
+    name: document.getElementById('colChkName').checked,
+    price: document.getElementById('colChkPrice').checked,
+    discount: document.getElementById('colChkDisc').checked,
+    total: document.getElementById('colChkTotal').checked
   };
+  closeModal('designTableColsModal');
+  alert('Susunan kolom tabel kasir diperbarui di pratinjau.');
+}
 
-  callAdminApi('admin/save-design', payload, res => {
-    alert(res.message || 'Pengaturan struk nota garansi & tampilan POS berhasil disimpan.');
-  }, 'Menyimpan Design Nota...');
+// 4. TOMBOL KIRI BAWAH: DESAIN MAHIR (WARNA & FONT)
+function openDesignThemeModal() {
+  let modal = document.getElementById('designThemeModal');
+  if (!modal) {
+    modal = document.createElement('div');
+    modal.id = 'designThemeModal';
+    modal.className = 'modal-overlay';
+    modal.innerHTML = `
+      <div class="modal-box" style="max-width:440px;">
+        <div class="modal-head">
+          <h3>Desain Mahir (Warna & Font Kasir)</h3>
+          <button type="button" class="btn btn-dark btn-sm" onclick="closeModal('designThemeModal')">Tutup</button>
+        </div>
+        <div class="modal-body" style="display:flex; flex-direction:column; gap:12px;">
+          <div>
+            <label style="font-weight:700; display:block; margin-bottom:4px;">Warna Header POS Client</label>
+            <input type="color" id="designHeaderColorInput" value="#1D4ED8" style="width:100%; height:38px; cursor:pointer;">
+          </div>
+          <div>
+            <label style="font-weight:700; display:block; margin-bottom:4px;">Warna Angka Total Tagihan</label>
+            <input type="color" id="designTotalColorInput" value="#0F172A" style="width:100%; height:38px; cursor:pointer;">
+          </div>
+          <div>
+            <label style="font-weight:700; display:block; margin-bottom:4px;">Ukuran Font Tabel Item</label>
+            <select id="designFontSizeSelect" class="form-control">
+              <option value="13px">Kecil (13px - Padat)</option>
+              <option value="14px" selected>Standar (14px)</option>
+              <option value="16px">Besar (16px - Layar Sentuh)</option>
+            </select>
+          </div>
+          <button type="button" class="btn btn-blue" onclick="applyDesignThemeModal()">Terapkan Warna & Font</button>
+        </div>
+      </div>`;
+    document.body.appendChild(modal);
+  }
+  document.getElementById('designHeaderColorInput').value = CURRENT_POS_DESIGN.theme.headerBg;
+  document.getElementById('designTotalColorInput').value = CURRENT_POS_DESIGN.theme.totalText;
+  document.getElementById('designFontSizeSelect').value = CURRENT_POS_DESIGN.theme.fontSize;
+  modal.classList.add('open');
+}
+
+function applyDesignThemeModal() {
+  CURRENT_POS_DESIGN.theme.headerBg = document.getElementById('designHeaderColorInput').value;
+  CURRENT_POS_DESIGN.theme.totalText = document.getElementById('designTotalColorInput').value;
+  CURRENT_POS_DESIGN.theme.fontSize = document.getElementById('designFontSizeSelect').value;
+  applyDesignThemeToPreview();
+  closeModal('designThemeModal');
+}
+
+function applyDesignThemeToPreview() {
+  const previewHeader = document.querySelector('#tab-design .pos-preview-header');
+  const previewTotal = document.querySelector('#tab-design .pos-preview-total');
+  const previewTable = document.querySelector('#tab-design table');
+  if (previewHeader) previewHeader.style.background = CURRENT_POS_DESIGN.theme.headerBg;
+  if (previewTotal) previewTotal.style.color = CURRENT_POS_DESIGN.theme.totalText;
+  if (previewTable) previewTable.style.fontSize = CURRENT_POS_DESIGN.theme.fontSize;
+}
+
+// 5. SUB-PANEL CETAK NOTA & STRUK + CETAK LABEL IMEI / RAK
+function buildReceiptDesignerHTML() {
+  const r = CURRENT_POS_DESIGN.receipt;
+  return `
+    <div style="display:grid; grid-template-columns:1fr 340px; gap:18px; margin-top:14px;">
+      <div class="card" style="padding:18px; display:flex; flex-direction:column; gap:12px;">
+        <h4 style="margin:0;">Pengaturan Format Nota Garansi & Struk Pulsa</h4>
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
+          <div>
+            <label style="font-weight:700;">Lebar Kertas Thermal</label>
+            <select id="rcpPaperWidth" class="form-control" onchange="updateReceiptPreview()">
+              <option value="58mm" ${r.paperWidth==='58mm'?'selected':''}>58mm (Thermal Mini)</option>
+              <option value="80mm" ${r.paperWidth==='80mm'?'selected':''}>80mm (Thermal Lebar / Nota HP)</option>
+            </select>
+          </div>
+          <div style="display:flex; flex-direction:column; justify-content:center; gap:6px; padding-top:16px;">
+            <label><input type="checkbox" id="rcpShowImei" ${r.showImei?'checked':''} onchange="updateReceiptPreview()"> Cetak Nomor IMEI / SN</label>
+            <label><input type="checkbox" id="rcpShowWarranty" ${r.showWarranty?'checked':''} onchange="updateReceiptPreview()"> Cetak Syarat Garansi Konter</label>
+          </div>
+        </div>
+        <div>
+          <label style="font-weight:700;">Klausul Garansi HP / Aksesoris</label>
+          <textarea id="rcpWarrantyText" class="form-control" rows="2" oninput="updateReceiptPreview()">${r.warrantyText}</textarea>
+        </div>
+        <div>
+          <label style="font-weight:700;">Catatan Kaki (Footer Struk)</label>
+          <input type="text" id="rcpFooterText" class="form-control" value="${r.footerText}" oninput="updateReceiptPreview()">
+        </div>
+        <div>
+          <button type="button" class="btn btn-blue" onclick="testPrintReceiptSample()">Cetak Test Struk Thermal</button>
+        </div>
+      </div>
+      <div class="card" style="padding:16px; background:#F8FAFC; display:flex; justify-content:center;">
+        <div id="receiptLivePaper" style="width:260px; background:#fff; padding:14px; border:1px dashed #94A3B8; font-family:monospace; font-size:12px; color:#0F172A;">
+          <div style="text-align:center; font-weight:bold; font-size:14px;">DANISH CELL</div>
+          <div style="text-align:center; font-size:11px; margin-bottom:8px;">Pusat HP Baru, Second & Aksesoris</div>
+          <hr style="border-top:1px dashed #94A3B8;">
+          <div>No: DC-20261129-001</div>
+          <div>Kasir: Admin Konter</div>
+          <hr style="border-top:1px dashed #94A3B8;">
+          <div><strong>Samsung Galaxy A55 5G 8/256</strong></div>
+          <div id="rcpPrevImei" style="font-size:11px;">IMEI: 358910283746519</div>
+          <div style="display:flex; justify-content:space-between;"><span>1 x 4.999.000</span><span>4.999.000</span></div>
+          <hr style="border-top:1px dashed #94A3B8;">
+          <div style="display:flex; justify-content:space-between; font-weight:bold;"><span>TOTAL</span><span>Rp 4.999.000</span></div>
+          <div id="rcpPrevWarranty" style="margin-top:8px; font-size:10px; border-top:1px dotted #94A3B8; padding-top:6px;">${r.warrantyText}</div>
+          <div id="rcpPrevFooter" style="text-align:center; margin-top:8px; font-weight:bold;">${r.footerText}</div>
+        </div>
+      </div>
+    </div>`;
+}
+
+function updateReceiptPreview() {
+  const showImei = document.getElementById('rcpShowImei')?.checked;
+  const showWar = document.getElementById('rcpShowWarranty')?.checked;
+  const warTxt = document.getElementById('rcpWarrantyText')?.value || '';
+  const footTxt = document.getElementById('rcpFooterText')?.value || '';
+  const width = document.getElementById('rcpPaperWidth')?.value || '58mm';
+
+  CURRENT_POS_DESIGN.receipt = { paperWidth: width, showLogo: true, showImei, showWarranty: showWar, warrantyText: warTxt, footerText: footTxt };
+  const paper = document.getElementById('receiptLivePaper');
+  if (paper) paper.style.width = width === '80mm' ? '310px' : '250px';
+  if (document.getElementById('rcpPrevImei')) document.getElementById('rcpPrevImei').style.display = showImei ? 'block' : 'none';
+  if (document.getElementById('rcpPrevWarranty')) {
+    document.getElementById('rcpPrevWarranty').style.display = showWar ? 'block' : 'none';
+    document.getElementById('rcpPrevWarranty').textContent = warTxt;
+  }
+  if (document.getElementById('rcpPrevFooter')) document.getElementById('rcpPrevFooter').textContent = footTxt;
+}
+
+function testPrintReceiptSample() {
+  const paper = document.getElementById('receiptLivePaper');
+  if (!paper) return;
+  const w = window.open('', 'TestPrintStruk', 'width=400,height=600');
+  w.document.write(`<html><body style="font-family:monospace;">${paper.outerHTML}<script>window.print();<\/script></body></html>`);
+  w.document.close();
+}
+
+function buildLabelDesignerHTML() {
+  return `
+    <div style="display:grid; grid-template-columns:1fr 340px; gap:18px; margin-top:14px;">
+      <div class="card" style="padding:18px; display:flex; flex-direction:column; gap:12px;">
+        <h4 style="margin:0;">Desain Stiker Label IMEI Box & Harga Etalase HP</h4>
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
+          <div>
+            <label style="font-weight:700;">Ukuran Stiker Thermal</label>
+            <select id="lblSizeSelect" class="form-control" onchange="updateLabelPreview()">
+              <option value="40x30mm">40 x 30 mm (Stiker Box IMEI)</option>
+              <option value="50x30mm">50 x 30 mm (Label Harga Etalase)</option>
+            </select>
+          </div>
+          <div style="display:flex; flex-direction:column; justify-content:center; gap:6px; padding-top:16px;">
+            <label><input type="checkbox" id="lblShowPrice" checked onchange="updateLabelPreview()"> Tampilkan Harga Jual</label>
+            <label><input type="checkbox" id="lblShowSpecs" checked onchange="updateLabelPreview()"> Tampilkan RAM / ROM & Warna</label>
+          </div>
+        </div>
+        <div>
+          <button type="button" class="btn btn-blue" onclick="testPrintLabelSample()">Cetak Test Stiker Label IMEI</button>
+        </div>
+      </div>
+      <div class="card" style="padding:16px; background:#F8FAFC; display:flex; align-items:center; justify-content:center;">
+        <div id="imeiLabelLiveBox" style="width:240px; border:2px solid #0F172A; border-radius:6px; padding:10px; background:#fff; font-family:sans-serif;">
+          <div style="font-size:10px; font-weight:800; color:#1D4ED8;">DANISH CELL</div>
+          <div style="font-size:13px; font-weight:900; margin:2px 0;">Samsung Galaxy A55 5G</div>
+          <div id="lblPrevSpecs" style="font-size:11px; color:#475569;">RAM 8GB / 256GB • Awesome Navy</div>
+          <div style="margin:6px 0; padding:4px; background:#F1F5F9; font-family:monospace; font-size:11px; text-align:center; letter-spacing:1px;">||||| |||| ||||| ||||<br>IMEI: 358910283746519</div>
+          <div id="lblPrevPrice" style="font-size:15px; font-weight:900; text-align:right; color:#0F172A;">Rp 4.999.000</div>
+        </div>
+      </div>
+    </div>`;
+}
+
+function updateLabelPreview() {
+  const showPrice = document.getElementById('lblShowPrice')?.checked;
+  const showSpecs = document.getElementById('lblShowSpecs')?.checked;
+  if (document.getElementById('lblPrevPrice')) document.getElementById('lblPrevPrice').style.display = showPrice ? 'block' : 'none';
+  if (document.getElementById('lblPrevSpecs')) document.getElementById('lblPrevSpecs').style.display = showSpecs ? 'block' : 'none';
+}
+
+function testPrintLabelSample() {
+  const box = document.getElementById('imeiLabelLiveBox');
+  if (!box) return;
+  const w = window.open('', 'TestPrintLabel', 'width=360,height=320');
+  w.document.write(`<html><body>${box.outerHTML}<script>window.print();<\/script></body></html>`);
+  w.document.close();
+}
+
+// 6. TOMBOL KANAN BAWAH: SIMPAN DESAIN LAYAR KASIR & RESET DEFAULT
+function savePosDesignConfig() {
+  localStorage.setItem('POS_DESIGN_CONFIG', JSON.stringify(CURRENT_POS_DESIGN));
+  if (typeof callAdminApi === 'function') {
+    callAdminApi('admin/save-design', CURRENT_POS_DESIGN, res => {
+      alert(res?.message || 'Desain Layar Kasir, Format Nota Garansi & Label IMEI berhasil disimpan.');
+    }, 'Menyimpan Desain Layar Kasir...');
+  } else {
+    alert('Desain Layar Kasir berhasil disimpan ke penyimpanan lokal.');
+  }
+}
+
+function resetPosDesignConfig() {
+  if (!confirm('Kembalikan seluruh tata letak layar kasir, nota garansi, dan label IMEI ke pengaturan standar?')) return;
+  CURRENT_POS_DESIGN = JSON.parse(JSON.stringify(DEFAULT_POS_DESIGN));
+  localStorage.setItem('POS_DESIGN_CONFIG', JSON.stringify(CURRENT_POS_DESIGN));
+  syncDesignCheckboxesToPreview();
+  applyDesignThemeToPreview();
+  alert('Desain Layar Kasir telah dikembalikan ke pengaturan default.');
 }
 
 // =========================================================
