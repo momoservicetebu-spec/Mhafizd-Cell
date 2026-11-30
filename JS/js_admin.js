@@ -2585,46 +2585,91 @@ function loadUsersTable() {
   callAdminApi('admin/users', {}, users => {
     const tbody = document.getElementById('usersTableBody');
     if (!tbody) return;
-    tbody.innerHTML = (users || []).map(u => `
-      <tr>
-        <td><strong>${u.username}</strong></td>
-        <td>${u.nama}</td>
-        <td><span class="badge ${u.role === 'Owner' ? 'badge-danger' : 'badge-ok'}">${u.role}</span></td>
-        <td>${u.toko}</td>
-        <td><span class="badge ${u.status === 'ACTIVE' ? 'badge-ok' : 'badge-warn'}">${u.status}</span></td>
-        <td><button class="btn btn-dark btn-sm" onclick="fillUserForm('${u.username}','${u.nama}','${u.role}','${u.toko}','${u.status}')">Edit</button></td>
-      </tr>
-    `).join('');
+    tbody.innerHTML = (users || []).map(u => {
+      const safeUser = encodeURIComponent(JSON.stringify(u));
+      return `
+        <tr>
+          <td><strong>${u.username || '-'}</strong></td>
+          <td>${u.nama || '-'}</td>
+          <td><span class="badge ${u.role === 'Owner' ? 'badge-danger' : 'badge-ok'}">${u.role || 'Kasir'}</span></td>
+          <td>${u.toko || 'GLOBAL'}</td>
+          <td><span class="badge ${u.status === 'ACTIVE' ? 'badge-ok' : 'badge-warn'}">${u.status || 'ACTIVE'}</span></td>
+          <td>
+            <button type="button" class="btn btn-dark btn-sm" onclick="editUserFromRow('${safeUser}')">Edit</button>
+          </td>
+        </tr>
+      `;
+    }).join('');
   }, 'Memuat Data Staf & Kasir Konter...');
 }
 
+function editUserFromRow(encodedUser) {
+  try {
+    const u = JSON.parse(decodeURIComponent(encodedUser));
+    fillUserForm(u.username, u.nama, u.role, u.toko, u.status);
+  } catch (e) {
+    console.error('Gagal membaca data user:', e);
+  }
+}
+
 function fillUserForm(username, nama, role, toko, status) {
-  document.getElementById('usrUsername').value = username;
-  document.getElementById('usrNama').value = nama;
-  document.getElementById('usrRole').value = role;
-  document.getElementById('usrToko').value = toko;
-  document.getElementById('usrStatus').value = status;
-  document.getElementById('usrPin').value = '';
+  const setVal = (ids, val) => {
+    for (const id of ids) {
+      const el = document.getElementById(id);
+      if (el) {
+        el.value = val ?? '';
+        return el;
+      }
+    }
+    console.warn('Elemen form user tidak ditemukan di HTML untuk ID:', ids.join(' / '));
+    return null;
+  };
+
+  const elUser = setVal(['usrUsername', 'userUsername'], username);
+  setVal(['usrNama', 'userNama'], nama);
+  setVal(['usrRole', 'userRole'], role);
+  setVal(['usrToko', 'userToko'], toko);
+  setVal(['usrStatus', 'userStatus'], status);
+  setVal(['usrPin', 'usrPassword', 'userPin', 'userPassword'], '');
+
+  if (elUser) {
+    elUser.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    elUser.focus();
+  }
 }
 
 function submitUser() {
-  const payload = {
-    username: document.getElementById('usrUsername').value.trim(),
-    nama: document.getElementById('usrNama').value.trim(),
-    pin: document.getElementById('usrPin').value.trim(),
-    role: document.getElementById('usrRole').value,
-    toko: document.getElementById('usrToko').value.trim() || 'GLOBAL',
-    status: document.getElementById('usrStatus').value
+  const getVal = (ids, fallback = '') => {
+    for (const id of ids) {
+      const el = document.getElementById(id);
+      if (el) return el.value;
+    }
+    return fallback;
   };
+
+  const clearVal = (ids) => {
+    ids.forEach(id => {
+      const el = document.getElementById(id);
+      if (el) el.value = '';
+    });
+  };
+
+  const payload = {
+    username: getVal(['usrUsername', 'userUsername']).trim(),
+    nama: getVal(['usrNama', 'userNama']).trim(),
+    pin: getVal(['usrPin', 'usrPassword', 'userPin', 'userPassword']).trim(),
+    role: getVal(['usrRole', 'userRole'], 'Kasir'),
+    toko: getVal(['usrToko', 'userToko'], 'GLOBAL').trim() || 'GLOBAL',
+    status: getVal(['usrStatus', 'userStatus'], 'ACTIVE')
+  };
+
   if (!payload.username || !payload.nama) {
     return alert('Username dan Nama Lengkap staf/kasir wajib diisi.');
   }
 
   callAdminApi('admin/save-user', payload, res => {
     alert(res.message);
-    document.getElementById('usrUsername').value = '';
-    document.getElementById('usrNama').value = '';
-    document.getElementById('usrPin').value = '';
+    clearVal(['usrUsername', 'userUsername', 'usrNama', 'userNama', 'usrPin', 'usrPassword', 'userPin', 'userPassword']);
     loadUsersTable();
   }, 'Menyimpan Data Staf Konter...');
 }
