@@ -169,7 +169,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 function checkSessionSecurity() {
   const activeSession = getActiveSession();
   if (!activeSession) {
-    window.location.href = 'login.html';
+    window.location.href = 'login_konter.html';
     return false;
   }
 
@@ -192,7 +192,7 @@ function logoutKasir() {
   localStorage.removeItem('DANISH_POS_SESSION');
   sessionStorage.removeItem('POS_SESSION');
   sessionStorage.removeItem('DANISH_POS_SESSION');
-  window.location.href = 'login.html';
+  window.location.href = 'login_konter.html';
 }
 
 function loadShiftState() {
