@@ -1,5 +1,5 @@
 // sw.js - Service Worker untuk Caching Aset Offline-First (DANISH CELL POS & SIS v1.0)
-const CACHE_NAME = 'danish-cell-pos-v1.0';
+const CACHE_NAME = 'danish-cell-pos-v1.1';
 const ASSETS_TO_CACHE = [
   './',
   './index.html',
