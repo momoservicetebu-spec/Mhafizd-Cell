@@ -2585,15 +2585,19 @@ function loadUsersTable() {
   callAdminApi('admin/users', {}, users => {
     const tbody = document.getElementById('usersTableBody');
     if (!tbody) return;
-    tbody.innerHTML = (users || []).map(u => {
+    tbody.innerHTML = (users || []).map((u, idx) => {
       const safeUser = encodeURIComponent(JSON.stringify(u));
+      const statusBadge = (u.status || 'ACTIVE') === 'ACTIVE'
+        ? ''
+        : ' <span class="badge badge-warn">NONAKTIF</span>';
       return `
         <tr>
-          <td><strong>${u.username || '-'}</strong></td>
-          <td>${u.nama || '-'}</td>
+          <td>${u.idUser || u.id || (idx + 1)}</td>
+          <td><strong>${u.nama || '-'}</strong>${statusBadge}</td>
+          <td>${u.username || '-'}</td>
           <td><span class="badge ${u.role === 'Owner' ? 'badge-danger' : 'badge-ok'}">${u.role || 'Kasir'}</span></td>
-          <td>${u.toko || 'GLOBAL'}</td>
-          <td><span class="badge ${u.status === 'ACTIVE' ? 'badge-ok' : 'badge-warn'}">${u.status || 'ACTIVE'}</span></td>
+          <td>${u.toko || 'TK-001'}</td>
+          <td><small style="font-family:monospace;">${u.deviceId || '-'}</small></td>
           <td>
             <button type="button" class="btn btn-dark btn-sm" onclick="editUserFromRow('${safeUser}')">Edit</button>
           </td>
@@ -2606,73 +2610,71 @@ function loadUsersTable() {
 function editUserFromRow(encodedUser) {
   try {
     const u = JSON.parse(decodeURIComponent(encodedUser));
-    fillUserForm(u.username, u.nama, u.role, u.toko, u.status);
+    fillUserForm(u.username, u.nama, u.role, u.toko, u.status || 'ACTIVE');
   } catch (e) {
-    console.error('Gagal membaca data user:', e);
+    console.error('Gagal membaca data karyawan:', e);
   }
 }
 
 function fillUserForm(username, nama, role, toko, status) {
-  const setVal = (ids, val) => {
-    for (const id of ids) {
-      const el = document.getElementById(id);
-      if (el) {
-        el.value = val ?? '';
-        return el;
-      }
-    }
-    console.warn('Elemen form user tidak ditemukan di HTML untuk ID:', ids.join(' / '));
-    return null;
+  const setVal = (id, val) => {
+    const el = document.getElementById(id);
+    if (el) el.value = val ?? '';
   };
 
-  const elUser = setVal(['usrUsername', 'userUsername'], username);
-  setVal(['usrNama', 'userNama'], nama);
-  setVal(['usrRole', 'userRole'], role);
-  setVal(['usrToko', 'userToko'], toko);
-  setVal(['usrStatus', 'userStatus'], status);
-  setVal(['usrPin', 'usrPassword', 'userPin', 'userPassword'], '');
+  setVal('usrUsername', username);
+  setVal('usrNama', nama);
+  setVal('usrRole', role || 'Kasir');
+  setVal('usrToko', toko || 'TK-001');
+  setVal('usrStatus', status || 'ACTIVE');
+  setVal('usrPassword', '');
+  setVal('usrPin', '');
 
-  if (elUser) {
-    elUser.scrollIntoView({ behavior: 'smooth', block: 'center' });
-    elUser.focus();
+  const titleEl = document.getElementById('userFormTitle');
+  if (titleEl) titleEl.textContent = `Edit Karyawan: ${nama || username}`;
+
+  const elNama = document.getElementById('usrNama');
+  if (elNama) {
+    elNama.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    elNama.focus();
   }
 }
 
-function submitUser() {
-  const getVal = (ids, fallback = '') => {
-    for (const id of ids) {
-      const el = document.getElementById(id);
-      if (el) return el.value;
-    }
-    return fallback;
-  };
+function resetUserForm() {
+  fillUserForm('', '', 'Kasir', 'TK-001', 'ACTIVE');
+  const titleEl = document.getElementById('userFormTitle');
+  if (titleEl) titleEl.textContent = 'Tambah / Edit Karyawan Konter';
+}
 
-  const clearVal = (ids) => {
-    ids.forEach(id => {
-      const el = document.getElementById(id);
-      if (el) el.value = '';
-    });
+function submitNewUser() {
+  const getVal = (id, fallback = '') => {
+    const el = document.getElementById(id);
+    return el ? el.value : fallback;
   };
 
   const payload = {
-    username: getVal(['usrUsername', 'userUsername']).trim(),
-    nama: getVal(['usrNama', 'userNama']).trim(),
-    pin: getVal(['usrPin', 'usrPassword', 'userPin', 'userPassword']).trim(),
-    role: getVal(['usrRole', 'userRole'], 'Kasir'),
-    toko: getVal(['usrToko', 'userToko'], 'GLOBAL').trim() || 'GLOBAL',
-    status: getVal(['usrStatus', 'userStatus'], 'ACTIVE')
+    username: getVal('usrUsername').trim(),
+    nama: getVal('usrNama').trim(),
+    password: getVal('usrPassword').trim(),
+    pin: getVal('usrPin').trim(),
+    role: getVal('usrRole', 'Kasir'),
+    toko: getVal('usrToko', 'TK-001').trim() || 'TK-001',
+    status: getVal('usrStatus', 'ACTIVE')
   };
 
   if (!payload.username || !payload.nama) {
-    return alert('Username dan Nama Lengkap staf/kasir wajib diisi.');
+    return alert('Username dan Nama Lengkap karyawan wajib diisi.');
   }
 
   callAdminApi('admin/save-user', payload, res => {
-    alert(res.message);
-    clearVal(['usrUsername', 'userUsername', 'usrNama', 'userNama', 'usrPin', 'usrPassword', 'userPin', 'userPassword']);
+    alert(res.message || 'Data karyawan berhasil disimpan.');
+    resetUserForm();
     loadUsersTable();
-  }, 'Menyimpan Data Staf Konter...');
+  }, 'Menyimpan Data Karyawan Konter...');
 }
+
+// Alias agar panggilan lama submitUser() tetap berfungsi
+const submitUser = submitNewUser;
 // =========================================================
 // TAB IDENTITAS KONTER HP & PREFERENSI OPERASIONAL (15 PANEL + MODAL)
 // =========================================================

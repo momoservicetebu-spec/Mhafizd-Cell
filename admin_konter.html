@@ -1811,7 +1811,7 @@
       <div id="tab-users" class="section">
         <div class="bento-2col">
           <div class="card">
-            <h3 style="margin-top:0;">Tambah Karyawan / Kasir Konter Baru</h3>
+            <h3 id="userFormTitle" style="margin-top:0;">Tambah / Edit Karyawan Konter</h3>
             <div style="display:flex; flex-direction:column; gap:10px;">
               <div>
                 <label style="font-size:12px; font-weight:700;">Nama Lengkap Karyawan</label>
@@ -1824,7 +1824,7 @@
                 </div>
                 <div>
                   <label style="font-size:12px; font-weight:700;">Password</label>
-                  <input type="password" id="usrPassword" placeholder="Minimal 6 karakter">
+                  <input type="password" id="usrPassword" placeholder="Kosongkan jika tidak diubah">
                 </div>
               </div>
               <div class="bento-2col" style="margin-bottom:0;">
@@ -1843,13 +1843,25 @@
                   </select>
                 </div>
               </div>
-              <div>
-                <label style="font-size:12px; font-weight:700;">Akses Kode Cabang Konter (Pisahkan koma jika multi-cabang)</label>
-                <input type="text" id="usrToko" placeholder="TK-001">
+              <div class="bento-2col" style="margin-bottom:0;">
+                <div>
+                  <label style="font-size:12px; font-weight:700;">Akses Kode Cabang Konter</label>
+                  <input type="text" id="usrToko" placeholder="TK-001">
+                </div>
+                <div>
+                  <label style="font-size:12px; font-weight:700;">Status Akun</label>
+                  <select id="usrStatus">
+                    <option value="ACTIVE">ACTIVE (Aktif)</option>
+                    <option value="INACTIVE">INACTIVE (Nonaktif)</option>
+                  </select>
+                </div>
               </div>
-              <button type="button" class="btn btn-green" onclick="submitNewUser()" style="margin-top:6px;">
-                &#128190; Simpan Karyawan Baru
-              </button>
+              <div style="display:flex; gap:8px; margin-top:6px;">
+                <button type="button" class="btn btn-green" onclick="submitNewUser()" style="flex:1; justify-content:center;">
+                  &#128190; Simpan Data Karyawan
+                </button>
+                <button type="button" class="btn btn-dark" onclick="resetUserForm()">Reset</button>
+              </div>
             </div>
           </div>
 
