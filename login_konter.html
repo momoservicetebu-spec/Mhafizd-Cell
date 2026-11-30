@@ -7,11 +7,12 @@
   <link rel="icon" href="data:,">
   <style>
     :root {
-      --primary: #10B981;
-      --primary-dark: #059669;
-      --royal-blue: #2563EB;
+      --primary: #2563EB;
+      --primary-dark: #1D4ED8;
+      --emerald: #10B981;
       --navy-dark: #0F172A;
-      --surface: rgba(255, 255, 255, 0.96);
+      --surface: #FFFFFF;
+      --panel-right: #F1F5F9;
       --border: #E2E8F0;
       --text-main: #0F172A;
       --text-muted: #64748B;
@@ -29,104 +30,30 @@
       display: flex;
       align-items: center;
       justify-content: center;
-      padding: 16px;
-      background: linear-gradient(135deg, #0F172A 0%, #1E3A8A 52%, #0F172A 100%);
+      padding: 20px;
+      /* Latar belakang terbelah dua seperti referensi */
+      background: linear-gradient(180deg, #2B4BF2 0%, #2B4BF2 50%, #C7D7FE 50%, #DCE6FF 100%);
       color: var(--text-main);
-      overflow: hidden;
-      position: relative;
     }
 
-    /* Pola Grid Halus Latar Belakang */
-    body::before {
-      content: "";
-      position: absolute;
-      inset: 0;
-      background-image:
-        linear-gradient(rgba(255, 255, 255, 0.04) 1px, transparent 1px),
-        linear-gradient(90deg, rgba(255, 255, 255, 0.04) 1px, transparent 1px);
-      background-size: 36px 36px;
-      mask-image: radial-gradient(circle at center, black 45%, transparent 95%);
-      -webkit-mask-image: radial-gradient(circle at center, black 45%, transparent 95%);
-      pointer-events: none;
-    }
-
-    /* Ambient Cahaya Bergerak (Royal Blue & Emerald) */
-    .bg-orb {
-      position: absolute;
-      border-radius: 50%;
-      filter: blur(80px);
-      opacity: 0.45;
-      pointer-events: none;
-      z-index: 0;
-      animation: floatOrb 11s ease-in-out infinite alternate;
-    }
-    .orb-blue {
-      width: 360px;
-      height: 360px;
-      background: #2563EB;
-      top: -90px;
-      left: 12%;
-    }
-    .orb-emerald {
-      width: 340px;
-      height: 340px;
-      background: #10B981;
-      bottom: -90px;
-      right: 12%;
-      animation-delay: -5.5s;
-    }
-
-    @keyframes floatOrb {
-      0% { transform: translate(0, 0) scale(1); }
-      100% { transform: translate(35px, -28px) scale(1.12); }
-    }
-
-    /* Kartu Login Utama */
-    .login-card {
-      position: relative;
-      z-index: 10;
+    /* Kartu Utama Split-Screen */
+    .split-card {
       width: 100%;
-      max-width: 420px;
+      max-width: 920px;
       background: var(--surface);
-      backdrop-filter: blur(16px);
-      border-radius: 20px;
-      border: 1px solid rgba(255, 255, 255, 0.45);
-      box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.48);
-      padding: 32px;
+      border-radius: 26px;
+      box-shadow: 0 28px 60px -15px rgba(15, 23, 42, 0.28);
+      display: grid;
+      grid-template-columns: 1fr 1fr;
       overflow: hidden;
-      animation: cardEnter 0.65s cubic-bezier(0.16, 1, 0.3, 1) forwards;
-    }
-
-    /* Garis Laser Scanner IMEI/Barcode Melintas di Puncak Kartu */
-    .login-card::after {
-      content: "";
-      position: absolute;
-      top: 0;
-      left: -100%;
-      width: 100%;
-      height: 3.5px;
-      background: linear-gradient(90deg, transparent, #10B981, #3B82F6, transparent);
-      animation: scannerBeam 3.6s ease-in-out infinite;
-    }
-
-    @keyframes scannerBeam {
-      0% { left: -100%; }
-      50% { left: 100%; }
-      100% { left: 100%; }
+      animation: cardEnter 0.6s cubic-bezier(0.16, 1, 0.3, 1) forwards;
     }
 
     @keyframes cardEnter {
-      0% {
-        opacity: 0;
-        transform: translateY(26px) scale(0.97);
-      }
-      100% {
-        opacity: 1;
-        transform: translateY(0) scale(1);
-      }
+      from { opacity: 0; transform: translateY(22px) scale(0.98); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
     }
 
-    /* Animasi Getar (Shake) saat Login Gagal */
     @keyframes shakeError {
       0%, 100% { transform: translateX(0); }
       20%, 60% { transform: translateX(-7px); }
@@ -136,162 +63,134 @@
       animation: shakeError 0.42s ease-in-out !important;
     }
 
-    /* Header Brand & Animasi Badge */
-    .brand {
+    /* SISI KIRI: FORM LOGIN */
+    .login-left {
+      padding: 40px 44px;
       display: flex;
-      align-items: center;
-      gap: 13px;
-      margin-bottom: 24px;
-    }
-    .brand-badge {
-      background: linear-gradient(135deg, #10B981 0%, #059669 100%);
-      color: #fff;
-      font-weight: 800;
-      padding: 11px 14px;
-      border-radius: 13px;
-      font-size: 18px;
-      letter-spacing: 0.5px;
-      box-shadow: 0 8px 18px -4px rgba(16, 185, 129, 0.45);
-      animation: badgeFloat 3.5s ease-in-out infinite;
-      transition: transform 0.25s ease;
-    }
-    .brand-badge:hover {
-      transform: scale(1.06) rotate(-3deg);
+      flex-direction: column;
+      justify-content: center;
+      background: #FFFFFF;
     }
 
-    @keyframes badgeFloat {
-      0%, 100% { transform: translateY(0); }
-      50% { transform: translateY(-3px); }
+    .brand-header {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 6px;
+    }
+    .brand-pill {
+      background: linear-gradient(135deg, #2563EB 0%, #10B981 100%);
+      color: #FFFFFF;
+      font-weight: 800;
+      font-size: 13px;
+      padding: 6px 10px;
+      border-radius: 9px;
+      letter-spacing: 0.4px;
+    }
+    .brand-name {
+      font-size: 13px;
+      font-weight: 800;
+      color: #1E3A8A;
+      letter-spacing: 0.3px;
     }
 
     h1 {
-      font-size: 20px;
+      font-size: 26px;
       font-weight: 800;
-      margin: 0;
-      letter-spacing: -0.3px;
+      margin: 4px 0 4px;
+      color: #0F172A;
     }
-    p.sub {
-      margin: 3px 0 0;
-      font-size: 12.5px;
+    .subtitle {
+      font-size: 13px;
       color: var(--text-muted);
+      margin: 0 0 22px;
     }
 
-    /* Staggered Input Animation */
     .form-group {
-      margin-bottom: 15px;
-      opacity: 0;
-      animation: fadeSlideUp 0.5s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+      margin-bottom: 14px;
     }
-    .form-group:nth-child(1) { animation-delay: 0.08s; }
-    .form-group:nth-child(2) { animation-delay: 0.15s; }
-    .form-group:nth-child(3) { animation-delay: 0.22s; }
-    .form-group:nth-child(4) { animation-delay: 0.29s; }
-
-    @keyframes fadeSlideUp {
-      from { opacity: 0; transform: translateY(12px); }
-      to { opacity: 1; transform: translateY(0); }
-    }
-
     label {
       display: block;
-      font-size: 12.5px;
+      font-size: 12px;
       font-weight: 700;
-      color: #334155;
-      margin-bottom: 6px;
+      color: #475569;
+      margin-bottom: 5px;
+    }
+
+    .input-wrap {
+      position: relative;
+      display: flex;
+      align-items: center;
     }
 
     input, select {
       width: 100%;
       padding: 11px 14px;
       border-radius: 10px;
-      border: 1.5px solid var(--border);
-      background: #F8FAFC;
-      font-size: 14px;
-      font-weight: 500;
+      border: 1.5px solid transparent;
+      background: #EEF2F6;
+      font-size: 13.5px;
+      font-weight: 600;
       color: var(--text-main);
       outline: none;
-      transition: border-color 0.2s ease, box-shadow 0.2s ease, background 0.2s ease, transform 0.15s ease;
+      transition: all 0.2s ease;
     }
     input:focus, select:focus {
       background: #FFFFFF;
-      border-color: var(--royal-blue);
-      box-shadow: 0 0 0 4px rgba(37, 99, 235, 0.14);
-      transform: translateY(-1px);
+      border-color: var(--primary);
+      box-shadow: 0 0 0 4px rgba(37, 99, 235, 0.12);
     }
 
-    /* Tombol Login dengan Efek Kilau (Shimmer) & Spinner */
-    .btn-login {
-      position: relative;
-      overflow: hidden;
-      width: 100%;
-      padding: 14px;
-      background: linear-gradient(135deg, #10B981 0%, #059669 100%);
-      color: #fff;
+    .toggle-pass {
+      position: absolute;
+      right: 12px;
+      background: none;
       border: none;
-      border-radius: 12px;
-      font-size: 15px;
+      color: #64748B;
+      cursor: pointer;
+      padding: 4px;
+      display: flex;
+      align-items: center;
+    }
+    .toggle-pass:hover { color: #1E3A8A; }
+
+    .btn-login {
+      width: 100%;
+      padding: 13px;
+      margin-top: 8px;
+      border: none;
+      border-radius: 11px;
+      background: linear-gradient(135deg, #2B4BF2 0%, #1D4ED8 100%);
+      color: #FFFFFF;
+      font-size: 14.5px;
       font-weight: 700;
       cursor: pointer;
-      margin-top: 8px;
       display: flex;
       align-items: center;
       justify-content: center;
       gap: 8px;
-      box-shadow: 0 8px 20px -6px rgba(16, 185, 129, 0.5);
-      transition: transform 0.18s ease, box-shadow 0.2s ease;
-      opacity: 0;
-      animation: fadeSlideUp 0.5s cubic-bezier(0.16, 1, 0.3, 1) 0.35s forwards;
+      box-shadow: 0 10px 20px -6px rgba(43, 75, 242, 0.45);
+      transition: transform 0.15s ease, box-shadow 0.2s ease;
     }
     .btn-login:hover:not(:disabled) {
-      transform: translateY(-2px);
-      box-shadow: 0 12px 24px -6px rgba(16, 185, 129, 0.6);
-    }
-    .btn-login:active:not(:disabled) {
-      transform: scale(0.98);
+      transform: translateY(-1.5px);
+      box-shadow: 0 14px 24px -6px rgba(43, 75, 242, 0.55);
     }
     .btn-login:disabled {
-      opacity: 0.78;
+      opacity: 0.75;
       cursor: not-allowed;
     }
 
-    /* Efek Kilau Cahaya pada Tombol */
-    .btn-login::before {
-      content: "";
-      position: absolute;
-      top: 0;
-      left: -75%;
-      width: 50%;
-      height: 100%;
-      background: linear-gradient(
-        120deg,
-        rgba(255, 255, 255, 0) 0%,
-        rgba(255, 255, 255, 0.35) 50%,
-        rgba(255, 255, 255, 0) 100%
-      );
-      transform: skewX(-25deg);
-      animation: btnShimmer 4.2s infinite;
-    }
-
-    @keyframes btnShimmer {
-      0% { left: -75%; }
-      35% { left: 130%; }
-      100% { left: 130%; }
-    }
-
-    /* Spinner Animasi Saat Loading */
     .spinner {
-      width: 17px;
-      height: 17px;
+      width: 16px;
+      height: 16px;
       border: 2.5px solid rgba(255, 255, 255, 0.35);
       border-top-color: #FFFFFF;
       border-radius: 50%;
       animation: spin 0.75s linear infinite;
     }
-    @keyframes spin {
-      to { transform: rotate(360deg); }
-    }
+    @keyframes spin { to { transform: rotate(360deg); } }
 
-    /* Kotak Error */
     .error-box {
       display: none;
       background: #FEF2F2;
@@ -299,92 +198,325 @@
       border: 1px solid #FECACA;
       padding: 10px 12px;
       border-radius: 10px;
-      font-size: 13px;
+      font-size: 12.5px;
       font-weight: 600;
-      margin-bottom: 16px;
-      animation: fadeSlideUp 0.25s ease forwards;
+      margin-bottom: 14px;
     }
 
-    /* Footer Device ID & Status Engine */
-    .device-info {
+    .device-footer {
       margin-top: 20px;
-      padding-top: 15px;
+      padding-top: 14px;
       border-top: 1px solid var(--border);
-      font-size: 11px;
-      color: var(--text-muted);
       display: flex;
       justify-content: space-between;
       align-items: center;
+      font-size: 11px;
+      color: var(--text-muted);
     }
-    .engine-pill {
+    .status-online {
       display: inline-flex;
       align-items: center;
       gap: 5px;
-      font-weight: 600;
       color: #059669;
+      font-weight: 700;
     }
-    .engine-dot {
+    .dot {
       width: 7px;
       height: 7px;
       border-radius: 50%;
       background: #10B981;
-      animation: pulseDot 2s infinite;
+      animation: pulse 2s infinite;
     }
-    @keyframes pulseDot {
+    @keyframes pulse {
       0% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.6); }
       70% { box-shadow: 0 0 0 6px rgba(16, 185, 129, 0); }
       100% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0); }
     }
+
+    /* SISI KANAN: ILUSTRASI KONTER HP 3D-STYLE */
+    .login-right {
+      background: linear-gradient(160deg, #F4F7FB 0%, #E8EEF9 100%);
+      padding: 36px 32px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      border-left: 1px solid #E2E8F0;
+      position: relative;
+    }
+
+    .illustration-wrap {
+      width: 100%;
+      max-width: 310px;
+      margin-bottom: 16px;
+      animation: floatPhone 4.2s ease-in-out infinite;
+    }
+
+    @keyframes floatPhone {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-7px); }
+    }
+
+    .right-title {
+      font-size: 18px;
+      font-weight: 800;
+      color: #0F172A;
+      margin: 4px 0 8px;
+    }
+    .right-desc {
+      font-size: 12.5px;
+      line-height: 1.55;
+      color: #64748B;
+      max-width: 290px;
+      margin: 0 auto 18px;
+    }
+
+    .slide-indicators {
+      display: flex;
+      gap: 6px;
+      justify-content: center;
+    }
+    .slide-bar {
+      width: 28px;
+      height: 3.5px;
+      border-radius: 4px;
+      background: #CBD5E1;
+    }
+    .slide-bar.active {
+      background: #2B4BF2;
+      width: 38px;
+    }
+
+    /* RESPONSIVE HP / TABLET */
+    @media (max-width: 780px) {
+      .split-card {
+        grid-template-columns: 1fr;
+        max-width: 440px;
+      }
+      .login-right {
+        order: -1;
+        padding: 24px 20px 18px;
+        border-left: none;
+        border-bottom: 1px solid #E2E8F0;
+      }
+      .illustration-wrap {
+        max-width: 190px;
+        margin-bottom: 8px;
+      }
+      .right-desc, .slide-indicators {
+        display: none;
+      }
+      .login-left {
+        padding: 26px 24px 30px;
+      }
+    }
   </style>
 </head>
 <body>
-  <!-- Ambient Orbs -->
-  <div class="bg-orb orb-blue"></div>
-  <div class="bg-orb orb-emerald"></div>
+  <div class="split-card" id="loginCard">
+    <!-- PANEL KIRI: FORM LOGIN -->
+    <div class="login-left">
+      <div class="brand-header">
+        <span class="brand-pill">DC POS</span>
+        <span class="brand-name">DANISH CELL KONTER HP</span>
+      </div>
+      <h1>Login</h1>
+      <p class="subtitle">Masuk ke sistem kasir unit HP, IMEI &amp; aksesoris</p>
 
-  <div class="login-card" id="loginCard">
-    <div class="brand">
-      <div class="brand-badge">DC</div>
-      <div>
-        <h1>DANISH CELL POS</h1>
-        <p class="sub">Sistem Kasir Konter HP, IMEI &amp; Aksesoris v1.0</p>
+      <div id="errorBox" class="error-box"></div>
+
+      <form id="loginForm">
+        <div class="form-group">
+          <label>Kode Cabang / Konter</label>
+          <input type="text" id="storeCode" value="TK-001" required placeholder="Contoh: TK-001">
+        </div>
+
+        <div class="form-group">
+          <label>Username Staf / Kasir</label>
+          <input type="text" id="username" required autocomplete="off" placeholder="Masukkan username">
+        </div>
+
+        <div class="form-group">
+          <label>Password / PIN Akses</label>
+          <div class="input-wrap">
+            <input type="password" id="password" required placeholder="••••••••" style="padding-right:40px;">
+            <button type="button" class="toggle-pass" onclick="togglePasswordVisibility()" title="Lihat / Sembunyikan Password">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
+                <circle cx="12" cy="12" r="3"></circle>
+              </svg>
+            </button>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label>Mode Terminal</label>
+          <select id="targetTerminal">
+            <option value="kasir_konter">Terminal Kasir Konter (POS)</option>
+            <option value="admin_konter">Backoffice / Admin Konter (SIS)</option>
+          </select>
+        </div>
+
+        <button type="submit" id="btnSubmit" class="btn-login">Masuk ke Sistem Konter</button>
+      </form>
+
+      <div class="device-footer">
+        <span>Device: <strong id="deviceLabel">-</strong></span>
+        <span class="status-online"><span class="dot"></span>Offline-Ready</span>
       </div>
     </div>
 
-    <div id="errorBox" class="error-box"></div>
+    <!-- PANEL KANAN: ILUSTRASI KONTER HP -->
+    <div class="login-right">
+      <div class="illustration-wrap">
+        <svg viewBox="0 0 340 270" width="100%" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <linearGradient id="bgCircle" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stop-color="#DBEAFE"/>
+              <stop offset="100%" stop-color="#D1FAE5"/>
+            </linearGradient>
+            <linearGradient id="phoneBody" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stop-color="#1E293B"/>
+              <stop offset="100%" stop-color="#0F172A"/>
+            </linearGradient>
+            <linearGradient id="blueCard" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stop-color="#3B82F6"/>
+              <stop offset="100%" stop-color="#1D4ED8"/>
+            </linearGradient>
+            <linearGradient id="greenBadge" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stop-color="#10B981"/>
+              <stop offset="100%" stop-color="#059669"/>
+            </linearGradient>
+            <filter id="softShadow" x="-15%" y="-15%" width="130%" height="130%">
+              <feDropShadow dx="0" dy="10" stdDeviation="8" flood-color="#0F172A" flood-opacity="0.14"/>
+            </filter>
+          </defs>
 
-    <form id="loginForm">
-      <div class="form-group">
-        <label>Kode Cabang / Konter</label>
-        <input type="text" id="storeCode" value="TK-001" required placeholder="Contoh: TK-001">
-      </div>
-      <div class="form-group">
-        <label>Username Staf / Kasir</label>
-        <input type="text" id="username" required autocomplete="off" placeholder="Masukkan username">
-      </div>
-      <div class="form-group">
-        <label>Password / PIN Akses</label>
-        <input type="password" id="password" required placeholder="••••••••">
-      </div>
-      <div class="form-group">
-        <label>Mode Terminal</label>
-        <select id="targetTerminal">
-          <option value="kasir_konter">Terminal Kasir Konter (POS)</option>
-          <option value="admin_konter">Backoffice / Admin Konter (SIS)</option>
-        </select>
-      </div>
-      <button type="submit" id="btnSubmit" class="btn-login">Masuk ke Sistem Konter</button>
-    </form>
+          <!-- Lingkaran Latar -->
+          <circle cx="170" cy="138" r="102" fill="url(#bgCircle)"/>
 
-    <div class="device-info">
-      <span>Device ID: <strong id="deviceLabel">-</strong></span>
-      <span class="engine-pill"><span class="engine-dot"></span>Offline-Ready Engine</span>
+          <!-- Dekorasi Plus & Titik -->
+          <path d="M276 58 V70 M270 64 H282" stroke="#2563EB" stroke-width="3.5" stroke-linecap="round"/>
+          <path d="M58 148 V160 M52 154 H64" stroke="#F59E0B" stroke-width="3.5" stroke-linecap="round"/>
+          <circle cx="286" cy="186" r="5" fill="#10B981"/>
+          <circle cx="66" cy="84" r="4" fill="#3B82F6"/>
+
+          <!-- Smartphone Utama di Tengah -->
+          <g filter="url(#softShadow)">
+            <rect x="112" y="34" width="116" height="204" rx="22" fill="url(#phoneBody)"/>
+            <rect x="119" y="42" width="102" height="188" rx="16" fill="#FFFFFF"/>
+            <!-- Notch / Kamera Depan -->
+            <rect x="152" y="48" width="36" height="6" rx="3" fill="#CBD5E1"/>
+
+            <!-- Header Layar HP: Aplikasi Kasir Konter -->
+            <rect x="128" y="62" width="84" height="28" rx="8" fill="url(#blueCard)"/>
+            <text x="170" y="75" font-size="8" font-weight="800" fill="#FFFFFF" text-anchor="middle">DANISH CELL</text>
+            <text x="170" y="84" font-size="6.5" font-weight="600" fill="#DBEAFE" text-anchor="middle">POS &amp; STOK IMEI</text>
+
+            <!-- Kotak Barcode / IMEI Scanner di Layar -->
+            <rect x="128" y="96" width="84" height="36" rx="7" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1"/>
+            <g fill="#1E293B">
+              <rect x="137" y="102" width="3" height="16"/>
+              <rect x="142" y="102" width="1.5" height="16"/>
+              <rect x="146" y="102" width="4" height="16"/>
+              <rect x="153" y="102" width="2" height="16"/>
+              <rect x="158" y="102" width="3.5" height="16"/>
+              <rect x="164" y="102" width="1.5" height="16"/>
+              <rect x="168" y="102" width="4" height="16"/>
+              <rect x="175" y="102" width="2" height="16"/>
+              <rect x="180" y="102" width="3" height="16"/>
+              <rect x="186" y="102" width="2" height="16"/>
+              <rect x="191" y="102" width="4" height="16"/>
+              <rect x="198" y="102" width="2" height="16"/>
+            </g>
+            <!-- Garis Laser Merah Scanner -->
+            <line x1="132" y1="110" x2="208" y2="110" stroke="#EF4444" stroke-width="1.8"/>
+            <text x="170" y="127" font-size="6.5" font-weight="700" fill="#475569" text-anchor="middle">IMEI: 356938104829104</text>
+
+            <!-- Daftar Item Unit HP & Pulsa -->
+            <rect x="128" y="138" width="84" height="22" rx="6" fill="#EFF6FF"/>
+            <circle cx="138" cy="149" r="5" fill="#2563EB"/>
+            <rect x="147" y="145" width="36" height="3.5" rx="1.5" fill="#1E3A8A"/>
+            <rect x="147" y="151" width="24" height="3" rx="1.5" fill="#64748B"/>
+            <text x="206" y="151" font-size="7" font-weight="800" fill="#10B981" text-anchor="end">LUNAS</text>
+
+            <rect x="128" y="165" width="84" height="22" rx="6" fill="#F0FDF4"/>
+            <circle cx="138" cy="176" r="5" fill="#10B981"/>
+            <rect x="147" y="172" width="40" height="3.5" rx="1.5" fill="#065F46"/>
+            <rect x="147" y="178" width="28" height="3" rx="1.5" fill="#64748B"/>
+            <text x="206" y="178" font-size="7" font-weight="800" fill="#2563EB" text-anchor="end">5G</text>
+
+            <!-- Tombol Bayar Hijau di Layar HP -->
+            <rect x="128" y="194" width="84" height="22" rx="7" fill="url(#greenBadge)"/>
+            <text x="170" y="208" font-size="8" font-weight="800" fill="#FFFFFF" text-anchor="middle">CETAK NOTA GARANSI</text>
+          </g>
+
+          <!-- Kartu Mengambang Kiri: Checklist Stok Unit & Aksesoris -->
+          <g filter="url(#softShadow)">
+            <rect x="44" y="68" width="82" height="66" rx="12" fill="#FFFFFF"/>
+            <rect x="54" y="79" width="12" height="12" rx="3" fill="#2563EB"/>
+            <path d="M57 85 L59.5 87.5 L63.5 82.5" stroke="#FFFFFF" stroke-width="1.8" fill="none" stroke-linecap="round"/>
+            <rect x="71" y="82" width="44" height="5" rx="2.5" fill="#CBD5E1"/>
+
+            <rect x="54" y="96" width="12" height="12" rx="3" fill="#10B981"/>
+            <path d="M57 102 L59.5 104.5 L63.5 99.5" stroke="#FFFFFF" stroke-width="1.8" fill="none" stroke-linecap="round"/>
+            <rect x="71" y="99" width="38" height="5" rx="2.5" fill="#CBD5E1"/>
+
+            <rect x="54" y="113" width="12" height="12" rx="3" fill="#F59E0B"/>
+            <path d="M57 119 L59.5 121.5 L63.5 116.5" stroke="#FFFFFF" stroke-width="1.8" fill="none" stroke-linecap="round"/>
+            <rect x="71" y="116" width="42" height="5" rx="2.5" fill="#CBD5E1"/>
+          </g>
+
+          <!-- Ikon Sinyal & Pulsa Mengambang Kanan Atas -->
+          <g filter="url(#softShadow)">
+            <rect x="216" y="46" width="46" height="46" rx="13" fill="#1E293B"/>
+            <path d="M227 72 Q239 58 251 72" stroke="#10B981" stroke-width="3" fill="none" stroke-linecap="round"/>
+            <path d="M231 77 Q239 68 247 77" stroke="#38BDF8" stroke-width="3" fill="none" stroke-linecap="round"/>
+            <circle cx="239" cy="82" r="2.8" fill="#FBBF24"/>
+          </g>
+
+          <!-- Kartu Mengambang Kanan Bawah: Grafik Omzet Konter -->
+          <g filter="url(#softShadow)">
+            <rect x="210" y="144" width="84" height="66" rx="13" fill="#1E293B"/>
+            <text x="221" y="160" font-size="7" font-weight="700" fill="#94A3B8">OMZET KONTER</text>
+            <rect x="222" y="184" width="9" height="16" rx="2" fill="#3B82F6"/>
+            <rect x="236" y="176" width="9" height="24" rx="2" fill="#10B981"/>
+            <rect x="250" y="168" width="9" height="32" rx="2" fill="#F59E0B"/>
+            <rect x="264" y="162" width="9" height="38" rx="2" fill="#38BDF8"/>
+          </g>
+
+          <!-- Kartu SIM & Aksesoris Mengambang Kiri Bawah -->
+          <g filter="url(#softShadow)">
+            <rect x="56" y="172" width="70" height="46" rx="12" fill="#FFFFFF"/>
+            <path d="M72 182 H90 L96 188 V208 H72 Z" fill="#F59E0B"/>
+            <rect x="76" y="191" width="14" height="12" rx="2" fill="#FEF3C7"/>
+            <text x="112" y="194" font-size="8" font-weight="800" fill="#1E3A8A" text-anchor="middle">SIM</text>
+            <text x="112" y="204" font-size="7" font-weight="700" fill="#10B981" text-anchor="middle">DATA</text>
+          </g>
+        </svg>
+      </div>
+
+      <h2 class="right-title">Kelola Konter HP Lebih Cepat</h2>
+      <p class="right-desc">
+        Pantau stok unit HP, nomor IMEI, penjualan aksesoris, pulsa &amp; paket data secara real-time dalam satu layar.
+      </p>
+
+      <div class="slide-indicators">
+        <span class="slide-bar active"></span>
+        <span class="slide-bar"></span>
+        <span class="slide-bar"></span>
+      </div>
     </div>
   </div>
 
   <script src="JS/js_api.js"></script>
-  
   <script>
+    function togglePasswordVisibility() {
+      const pwd = document.getElementById('password');
+      pwd.type = pwd.type === 'password' ? 'text' : 'password';
+    }
+
     function getOrCreateDeviceId() {
       let devId = localStorage.getItem('POS_DEVICE_ID');
       if (!devId) {
@@ -448,7 +580,6 @@
         errBox.textContent = err.message || 'Gagal login ke server konter.';
         errBox.style.display = 'block';
 
-        // Picu animasi shake pada kartu saat gagal login
         void card.offsetWidth;
         card.classList.add('shake-card');
       }
@@ -456,4 +587,3 @@
   </script>
 </body>
 </html>
-
